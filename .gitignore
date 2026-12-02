@@ -1,0 +1,15 @@
+# Python cache
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Anki runtime & personal user data (never commit to GitHub)
+meta.json
+events.json
+user_files/*
+!user_files/README.txt
+
+# Packaged add-on archives & OS files
+*.ankiaddon
+.DS_Store
+Thumbs.db

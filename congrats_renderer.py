@@ -12,9 +12,9 @@ import html
 from aqt import mw
 from aqt.overview import Overview
 
-from .config import load_config, get_theme_palette, get_font_info
+from .config import load_config, get_theme_palette, get_font_info, get_font_face_css
 from .stats_engine import get_stats_data
-from .i18n import get_t
+from .i18n import get_t, resolve_lang
 
 def render_ankibiotic_congrats(self: Overview) -> None:
     """
@@ -22,7 +22,7 @@ def render_ankibiotic_congrats(self: Overview) -> None:
     Replaces Overview._show_finished_screen.
     """
     cfg = load_config()
-    lang = cfg.get("language", "ar")
+    lang = resolve_lang(cfg.get("language", "auto"))
     t = get_t(lang)
     theme_id = cfg.get("theme", "coffee_mocha")
     pal = get_theme_palette(theme_id)
@@ -40,11 +40,17 @@ def render_ankibiotic_congrats(self: Overview) -> None:
     accent_hover = pal.get("accent_hover", "#e6be94")
     gold = pal.get("gold", "#f4c06b")
 
-    # Font
+    # Font & Performance
+    lite_mode = cfg.get("lite_mode", False)
+    lite_class = " ab-lite-mode" if lite_mode else ""
+
     font_id = cfg.get("font_family_preset", "cairo")
     font_info = get_font_info(font_id)
-    font_css = font_info.get("family", "'Cairo', sans-serif")
-    google_font_url = font_info.get("google_font", "")
+    font_css = font_info.get("css", "'Cairo', sans-serif")
+    addon_dir = os.path.dirname(__file__)
+    addon_pkg = os.path.basename(addon_dir)
+    font_face_css = get_font_face_css(font_id, addon_pkg=addon_pkg)
+    google_font_url = f"https://fonts.googleapis.com/css2?family={font_info['google']}&display=swap" if font_info.get("google") and not lite_mode else ""
     google_font_tag = f'<link rel="stylesheet" href="{google_font_url}">' if google_font_url else ""
 
     # Current Deck Information
@@ -66,6 +72,7 @@ def render_ankibiotic_congrats(self: Overview) -> None:
     if mw and hasattr(mw, "col") and mw.col and deck_id is not None:
         try:
             dids = mw.col.decks.deck_and_child_ids(deck_id)
+            dids_str = ",".join(str(i) for i in dids) if dids else str(deck_id)
             day_cutoff = mw.col.sched.day_cutoff
             if callable(day_cutoff):
                 day_cutoff = day_cutoff()
@@ -111,12 +118,11 @@ def render_ankibiotic_congrats(self: Overview) -> None:
     # Format time
     m = int(deck_time_sec // 60)
     s = int(deck_time_sec % 60)
-    if lang == "ar":
-        time_formatted = f"{m} د {s} ث" if m > 0 else f"{s} ث"
-        pace_formatted = f"{deck_pace:.1f} ث/بطاقة"
+    if m > 0:
+        time_formatted = t.get("congrats_time_ms", "{m}m {s}s").format(m=m, s=s)
     else:
-        time_formatted = f"{m}m {s}s" if m > 0 else f"{s}s"
-        pace_formatted = f"{deck_pace:.1f} s/card"
+        time_formatted = t.get("congrats_time_s", "{s}s").format(s=s)
+    pace_formatted = f"{deck_pace:.1f} {t.get('stat_pace_unit', 's/card')}"
 
     # 3️⃣ Daily Goal Progress (هدف اليوم)
     daily_goal = int(cfg.get("daily_goal_cards", 100))
@@ -154,7 +160,7 @@ def render_ankibiotic_congrats(self: Overview) -> None:
 
     full_html = f"""
     <!DOCTYPE html>
-    <html lang="{lang}" dir="{t['dir']}">
+    <html lang="{lang}" dir="{t['dir']}" class="{lite_class}">
     <head>
         <meta charset="utf-8">
         <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -163,6 +169,7 @@ def render_ankibiotic_congrats(self: Overview) -> None:
         <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
         {google_font_tag}
         <style>
+            {font_face_css}
             :root {{
                 --ab-bg: {bg};
                 --ab-card-bg: {card_bg};
@@ -475,6 +482,25 @@ def render_ankibiotic_congrats(self: Overview) -> None:
                 transform: translateY(-1px);
             }}
 
+            .ab-kbd {{
+                display: inline-block;
+                padding: 1px 6px;
+                font-size: 10px;
+                font-weight: 700;
+                font-family: inherit;
+                color: var(--ab-fg-muted);
+                background: var(--ab-card-bg);
+                border: 1px solid var(--ab-border);
+                border-radius: 4px;
+                margin-inline-start: 6px;
+                opacity: 0.85;
+            }}
+            .btn-primary .ab-kbd {{
+                color: #ffffff;
+                background: rgba(0, 0, 0, 0.25);
+                border-color: rgba(255, 255, 255, 0.35);
+            }}
+
             /* Responsive */
             @media (max-width: 580px) {{
                 .stats-snapshot-grid {{ grid-template-columns: repeat(2, 1fr); }}
@@ -544,38 +570,72 @@ def render_ankibiotic_congrats(self: Overview) -> None:
                     <div class="info-panel">
                         <span class="info-panel-title">📅 {t['congrats_forecast_title']}</span>
                         <span class="info-panel-val">{forecast_text}</span>
-                        <span class="info-panel-sub">✨ {deck_name}</span>
+                        <span class="info-panel-sub">✨ {html.escape(deck_name or t['decks_title'])}</span>
                     </div>
                 </div>
 
                 <!-- Action Controls -->
                 <div class="congrats-actions">
-                    <button class="congrats-btn btn-primary" onclick="pycmd('decks')">
+                    <button class="congrats-btn btn-primary" onclick="pycmd('decks')" title="Space / Enter / D">
                         <span>{t['congrats_btn_dashboard']}</span>
+                        <kbd class="ab-kbd">Space</kbd>
                     </button>
-                    <button class="congrats-btn btn-secondary" onclick="pycmd('studymore')">
+                    <button class="congrats-btn btn-secondary" onclick="pycmd('studymore')" title="C / S">
                         <span>{t['congrats_btn_custom_study']}</span>
+                        <kbd class="ab-kbd">C</kbd>
                     </button>
-                    <button class="congrats-btn btn-secondary" onclick="pycmd('opts')">
+                    <button class="congrats-btn btn-secondary" onclick="pycmd('opts')" title="O">
                         <span>{t['congrats_btn_options']}</span>
+                        <kbd class="ab-kbd">O</kbd>
                     </button>
                 </div>
 
             </div>
         </div>
 
-        <!-- 5️⃣ Confetti Animation Script -->
+        <!-- 5️⃣ Confetti Animation Script & Keyboard Navigation (Medical Student Fast Review) -->
         <script>
         (function() {{
+            // Keyboard & Controller Shortcuts for Victory Screen
+            window.addEventListener('keydown', function(e) {{
+                var k = (e.key || '').toLowerCase();
+                var code = e.code || '';
+
+                // Space, Enter, D, or Escape -> Back to Dashboard / Decks
+                if (k === ' ' || k === 'enter' || k === 'escape' || code === 'Space' || code === 'Enter' || code === 'Escape' || code === 'KeyD' || k === 'd' || k === 'ي') {{
+                    e.preventDefault();
+                    try {{ pycmd('decks'); }} catch(ex) {{}}
+                    return;
+                }}
+
+                // C or S -> Custom Study (study more)
+                if (k === 'c' || code === 'KeyC' || k === 's' || code === 'KeyS' || k === 'ؤ' || k === 'س') {{
+                    e.preventDefault();
+                    try {{ pycmd('studymore'); }} catch(ex) {{}}
+                    return;
+                }}
+
+                // O -> Options
+                if (k === 'o' || code === 'KeyO' || k === 'خ') {{
+                    e.preventDefault();
+                    try {{ pycmd('opts'); }} catch(ex) {{}}
+                    return;
+                }}
+            }});
             var canvas = document.getElementById('ab-confetti-canvas');
             if (!canvas) return;
+            var isLite = document.documentElement.classList.contains('ab-lite-mode') || document.body.classList.contains('ab-lite-mode');
+            if (isLite) {{
+                canvas.style.display = 'none';
+                return;
+            }}
             var ctx = canvas.getContext('2d');
             var W = window.innerWidth;
             var H = window.innerHeight;
             canvas.width = W;
             canvas.height = H;
 
-            var confettiCount = 55;
+            var confettiCount = 28;
             var particles = [];
             var colors = ['{gold}', '{accent}', '#10b981', '#0f82b8', '#ff4d6d', '#ffffff'];
 

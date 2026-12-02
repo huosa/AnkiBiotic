@@ -5,46 +5,55 @@ Multiple themes, dynamic settings, and persistent options.
 
 import os
 import json
+import shutil
 from typing import Any, Dict
 
-# Day / Light Mode Themes (☀️ الوضع النهاري)
+# Day / Light Mode Themes (☀️ الوضع النهاري - متناسقة ومريحة للعين)
 LIGHT_THEMES = {
-    "light": "☀️ ناصع كلاسيكي",
-    "arctic_frost": "❄️ صقيع قطبي",
-    "latte_cream": "🥛 لاتيه كريمي",
-    "mint_meadow": "🌿 نعناع هادئ",
-    "lavender_mist": "🪻 رذاذ اللافندر",
-    "rose_petal": "🌸 بتلات الورد",
-    "desert_sand": "🏜️ رمال صحراوية",
-    "nordic_slate": "📖 ورق اسكندنافي",
-    "surgical_blue": "🏥 أزرق جراحي (Surgical)",
-    "scrub_green": "🩺 أخضر السكرابز (Scrubs)",
-    "citrus_dawn": "🍊 إشراقة الصباح (Citrus Dawn)",
-    "matcha_tea": "🍵 ماتشا هادئة (Matcha Serenity)",
-    "golden_parchment": "📜 مخطوطة أندلسية (Parchment)",
-    "ocean_breeze": "⛵ نسيم البحر (Ocean Breeze)",
-    "lilac_blossom": "🪻 ليلك ناعم (Lilac Blossom)",
+    # ── الأنماط الطبية والسريرية ──
+    "surgical_blue": "🏥 أزرق جراحي (Surgical Blue)",
     "stethoscope_teal": "🩺 تركواز سريري (Clinical Teal)",
+    "scrub_green": "🥼 أخضر السكرابز (Medical Scrubs)",
+    "nordic_slate": "📋 ملف المريض (Clinical Slate)",
+    # ── الأنماط الدافئة والمريحة للقراءة ──
+    "latte_cream": "☕ لاتيه كريمي (Latte Cream)",
+    "golden_parchment": "📜 ورق أندلسي (Parchment Paper)",
+    "desert_sand": "🏜️ رمال صحراوية (Desert Sand)",
+    "citrus_dawn": "🍊 إشراقة الصباح (Citrus Dawn)",
+    # ── الأنماط الباردة والمنعشة ──
+    "arctic_frost": "❄️ صقيع قطبي (Arctic Frost)",
+    "ocean_breeze": "⛵ نسيم البحر (Ocean Breeze)",
+    "light": "☀️ ناصع كلاسيكي (Pure Classic)",
+    # ── الأنماط الطبيعية والزهرية ──
+    "mint_meadow": "🌿 نعناع هادئ (Fresh Mint)",
+    "matcha_tea": "🍵 ماتشا يابانية (Matcha Serenity)",
+    "rose_petal": "🌸 بتلات الورد (Soft Rose)",
+    "lavender_mist": "🪻 رذاذ اللافندر (Lavender Mist)",
+    "lilac_blossom": "🌺 زهر الليلك (Lilac Blossom)",
 }
 
-# Night / Dark Mode Themes (🌙 الوضع الليلي)
+# Night / Dark Mode Themes (🌙 الوضع الليلي - هادئة ومانعة لإجهاد العين)
 DARK_THEMES = {
-    "coffee_mocha": "☕ قهوة موكا",
-    "dark": "🌙 داكن كلاسيكي",
-    "ocean_deep": "🌊 أعماق المحيط",
-    "forest_green": "🌲 غابة خضراء",
-    "royal_purple": "👑 أرجواني ملكي",
-    "midnight_blue": "🌃 أزرق منتصف الليل",
-    "sunset_rose": "🌅 غروب مخملي",
-    "cherry_blossom": "🌸 ساكورا ليلية",
-    "cyber_emerald": "⚡ زمردي سايبر",
-    "sandstorm": "🏜️ عاصفة رملية",
-    "ecg_pulse": "🫀 نبضات القلب (ECG Pulse)",
-    "oled_black": "🖤 سواد تام (OLED True Black)",
-    "crimson_velvet": "🍷 مخمل ياقوتي (Crimson Velvet)",
-    "dracula_vamp": "🧛 دراكولا القوطي (Dracula Night)",
+    # ── الأنماط الطبية والمخبرية الليلية ──
+    "ecg_pulse": "🫀 نبضات القلب (ECG Monitor)",
+    "cyber_emerald": "⚡ زمردي مخبري (Clinical Emerald)",
+    "ocean_deep": "🌊 أعماق المحيط (Deep Ocean)",
+    # ── الأنماط الدافئة والقهوة ──
+    "coffee_mocha": "☕ قهوة موكا (Coffee Mocha)",
     "amber_glow": "🕯️ توهج العنبر (Warm Amber)",
+    "sandstorm": "🏜️ عاصفة دافئة (Sahara Night)",
+    "sunset_rose": "🌅 غروب مخملي (Sunset Rose)",
+    # ── الأنماط الكلاسيكية والفلكية ──
+    "oled_black": "🖤 سواد تام (OLED True Black)",
+    "dark": "🌙 داكن كلاسيكي (Dark Classic)",
+    "midnight_blue": "🌃 أزرق منتصف الليل (Midnight Navy)",
     "nebula_cosmic": "🌌 سديم كوني (Cosmic Nebula)",
+    # ── الأنماط الفاخرة والطبيعية ──
+    "forest_green": "🌲 غابة خضراء (Forest Green)",
+    "royal_purple": "👑 أرجواني ملكي (Royal Purple)",
+    "crimson_velvet": "🍷 مخمل ياقوتي (Crimson Velvet)",
+    "cherry_blossom": "🌸 ساكورا ليلية (Night Sakura)",
+    "dracula_vamp": "🧛 دراكولا المتناسق (Dracula Classic)",
     "synthwave_neon": "🌆 سينثويف نيون (Synthwave 80s)",
 }
 
@@ -53,172 +62,172 @@ THEMES = {**LIGHT_THEMES, **DARK_THEMES}
 
 THEME_PALETTES: Dict[str, Dict[str, str]] = {
     # ── Day Modes (☀️ الوضع النهاري) ──
+    "surgical_blue": {
+        "bg": "#edf5fb", "card_bg": "#ffffff", "card_inset": "#e2eff8",
+        "border": "#bdd8eb", "fg": "#102a3d", "fg_muted": "#4d6c82",
+        "accent": "#0284c7", "accent_hover": "#0369a1", "gold": "#f59e0b"
+    },
+    "stethoscope_teal": {
+        "bg": "#edf9f7", "card_bg": "#ffffff", "card_inset": "#dcf3ef",
+        "border": "#b3e5dd", "fg": "#0c3630", "fg_muted": "#3d756d",
+        "accent": "#0d9488", "accent_hover": "#0f766e", "gold": "#f59e0b"
+    },
+    "scrub_green": {
+        "bg": "#edf6f3", "card_bg": "#ffffff", "card_inset": "#dff2eb",
+        "border": "#b2dcce", "fg": "#113527", "fg_muted": "#43725f",
+        "accent": "#10b981", "accent_hover": "#059669", "gold": "#f59e0b"
+    },
+    "nordic_slate": {
+        "bg": "#f0f3f6", "card_bg": "#ffffff", "card_inset": "#e4eaef",
+        "border": "#c4d1dc", "fg": "#1a2530", "fg_muted": "#54687a",
+        "accent": "#3b82f6", "accent_hover": "#2563eb", "gold": "#f59e0b"
+    },
+    "latte_cream": {
+        "bg": "#faf5ee", "card_bg": "#ffffff", "card_inset": "#f3ebdf",
+        "border": "#dfd2c0", "fg": "#362618", "fg_muted": "#826b58",
+        "accent": "#a06c3f", "accent_hover": "#885428", "gold": "#d97706"
+    },
+    "golden_parchment": {
+        "bg": "#faf4e8", "card_bg": "#fffdf9", "card_inset": "#f2e8d3",
+        "border": "#d8c59e", "fg": "#342814", "fg_muted": "#7d6844",
+        "accent": "#b45309", "accent_hover": "#92400e", "gold": "#d97706"
+    },
+    "desert_sand": {
+        "bg": "#f7f2ea", "card_bg": "#ffffff", "card_inset": "#ede4d4",
+        "border": "#d6c3a6", "fg": "#342614", "fg_muted": "#806846",
+        "accent": "#b87c32", "accent_hover": "#9c6320", "gold": "#d97706"
+    },
+    "citrus_dawn": {
+        "bg": "#fdf6ed", "card_bg": "#ffffff", "card_inset": "#faebda",
+        "border": "#f0ceaa", "fg": "#381e08", "fg_muted": "#8a5a2e",
+        "accent": "#ea580c", "accent_hover": "#c2410c", "gold": "#f59e0b"
+    },
+    "arctic_frost": {
+        "bg": "#f0f6fa", "card_bg": "#ffffff", "card_inset": "#e2edf6",
+        "border": "#bdd3e6", "fg": "#13263b", "fg_muted": "#4f6d8c",
+        "accent": "#0284c7", "accent_hover": "#0369a1", "gold": "#f59e0b"
+    },
+    "ocean_breeze": {
+        "bg": "#edf7f9", "card_bg": "#ffffff", "card_inset": "#ddf0f4",
+        "border": "#b2dde6", "fg": "#0d2c33", "fg_muted": "#46747e",
+        "accent": "#0891b2", "accent_hover": "#0e7490", "gold": "#f59e0b"
+    },
     "light": {
         "bg": "#f5ede4", "card_bg": "#ffffff", "card_inset": "#f0e6d6",
         "border": "#d8c4a8", "fg": "#2d1e12", "fg_muted": "#7a5c40",
         "accent": "#9b6b3a", "accent_hover": "#b8834c", "gold": "#c07828"
     },
-    "arctic_frost": {
-        "bg": "#edf4fa", "card_bg": "#ffffff", "card_inset": "#e4edf6",
-        "border": "#c0d4e6", "fg": "#14283e", "fg_muted": "#5a7490",
-        "accent": "#2880c8", "accent_hover": "#4098e0", "gold": "#2070b0"
-    },
-    "latte_cream": {
-        "bg": "#faf5ee", "card_bg": "#ffffff", "card_inset": "#f3ebdf",
-        "border": "#dfd2c0", "fg": "#362618", "fg_muted": "#826b58",
-        "accent": "#a06c3f", "accent_hover": "#bc8454", "gold": "#c68234"
-    },
     "mint_meadow": {
         "bg": "#eef6f1", "card_bg": "#ffffff", "card_inset": "#e2efe6",
         "border": "#bcd8c6", "fg": "#163324", "fg_muted": "#4e7760",
-        "accent": "#2d8a5e", "accent_hover": "#3ca874", "gold": "#309865"
-    },
-    "lavender_mist": {
-        "bg": "#f4f1fa", "card_bg": "#ffffff", "card_inset": "#eae4f4",
-        "border": "#cfc3e6", "fg": "#261b38", "fg_muted": "#6b5686",
-        "accent": "#764db8", "accent_hover": "#9066d4", "gold": "#8250c6"
-    },
-    "rose_petal": {
-        "bg": "#faf0f2", "card_bg": "#ffffff", "card_inset": "#f4e2e6",
-        "border": "#e4bfc8", "fg": "#3a1922", "fg_muted": "#885060",
-        "accent": "#c84666", "accent_hover": "#dc5c7c", "gold": "#d04e70"
-    },
-    "desert_sand": {
-        "bg": "#f7f2ea", "card_bg": "#ffffff", "card_inset": "#ede4d4",
-        "border": "#d6c3a6", "fg": "#342614", "fg_muted": "#806846",
-        "accent": "#b87c32", "accent_hover": "#d29244", "gold": "#be7826"
-    },
-    "nordic_slate": {
-        "bg": "#f0f3f6", "card_bg": "#ffffff", "card_inset": "#e4eaef",
-        "border": "#c4d1dc", "fg": "#1a2530", "fg_muted": "#54687a",
-        "accent": "#3a6890", "accent_hover": "#4e7ea8", "gold": "#35668e"
-    },
-    "surgical_blue": {
-        "bg": "#eef5fa", "card_bg": "#ffffff", "card_inset": "#e1edf6",
-        "border": "#b6cfdf", "fg": "#102a3d", "fg_muted": "#4d6c82",
-        "accent": "#0f82b8", "accent_hover": "#179fdc", "gold": "#0284c7"
-    },
-    "scrub_green": {
-        "bg": "#edf6f3", "card_bg": "#ffffff", "card_inset": "#dff0ea",
-        "border": "#b0d8c8", "fg": "#123326", "fg_muted": "#467360",
-        "accent": "#189a6c", "accent_hover": "#22b580", "gold": "#10b981"
-    },
-    "citrus_dawn": {
-        "bg": "#fdf6ed", "card_bg": "#ffffff", "card_inset": "#faebda",
-        "border": "#f0ceaa", "fg": "#381e08", "fg_muted": "#8a5a2e",
-        "accent": "#e06d10", "accent_hover": "#f58226", "gold": "#f59e0b"
+        "accent": "#16a34a", "accent_hover": "#15803d", "gold": "#f59e0b"
     },
     "matcha_tea": {
         "bg": "#f2f6ee", "card_bg": "#ffffff", "card_inset": "#e6eee0",
         "border": "#c6d8bc", "fg": "#1b3014", "fg_muted": "#526e48",
-        "accent": "#4a7c36", "accent_hover": "#5f9c47", "gold": "#84cc16"
+        "accent": "#65a30d", "accent_hover": "#4d7c0f", "gold": "#d97706"
     },
-    "golden_parchment": {
-        "bg": "#faf4e8", "card_bg": "#fffdf9", "card_inset": "#f2e8d3",
-        "border": "#d8c59e", "fg": "#342814", "fg_muted": "#7d6844",
-        "accent": "#b3822a", "accent_hover": "#cfa043", "gold": "#d97706"
+    "rose_petal": {
+        "bg": "#faf0f2", "card_bg": "#ffffff", "card_inset": "#f4e2e6",
+        "border": "#e4bfc8", "fg": "#3a1922", "fg_muted": "#885060",
+        "accent": "#e11d48", "accent_hover": "#be123c", "gold": "#f59e0b"
     },
-    "ocean_breeze": {
-        "bg": "#edf7f9", "card_bg": "#ffffff", "card_inset": "#ddf0f4",
-        "border": "#b2dde6", "fg": "#0d2c33", "fg_muted": "#46747e",
-        "accent": "#0891b2", "accent_hover": "#06b6d4", "gold": "#0284c7"
+    "lavender_mist": {
+        "bg": "#f4f1fa", "card_bg": "#ffffff", "card_inset": "#eae4f4",
+        "border": "#cfc3e6", "fg": "#261b38", "fg_muted": "#6b5686",
+        "accent": "#7c3aed", "accent_hover": "#6d28d9", "gold": "#f59e0b"
     },
     "lilac_blossom": {
         "bg": "#f8f4fb", "card_bg": "#ffffff", "card_inset": "#f0e6f6",
         "border": "#d9c0e6", "fg": "#2e1438", "fg_muted": "#70487d",
-        "accent": "#9333ea", "accent_hover": "#a855f7", "gold": "#c084fc"
-    },
-    "stethoscope_teal": {
-        "bg": "#ecfdf5", "card_bg": "#ffffff", "card_inset": "#d1fae5",
-        "border": "#a7f3d0", "fg": "#064e3b", "fg_muted": "#047857",
-        "accent": "#059669", "accent_hover": "#10b981", "gold": "#14b8a6"
+        "accent": "#9333ea", "accent_hover": "#7e22ce", "gold": "#f59e0b"
     },
 
     # ── Night Modes (🌙 الوضع الليلي) ──
+    "ecg_pulse": {
+        "bg": "#060b0e", "card_bg": "#0c151c", "card_inset": "#131f29",
+        "border": "#1d3242", "fg": "#e6f4f8", "fg_muted": "#6b94a8",
+        "accent": "#10b981", "accent_hover": "#34d399", "gold": "#f59e0b"
+    },
+    "cyber_emerald": {
+        "bg": "#0a120f", "card_bg": "#101c18", "card_inset": "#172922",
+        "border": "#224036", "fg": "#e2f9ef", "fg_muted": "#74a896",
+        "accent": "#059669", "accent_hover": "#10b981", "gold": "#fbbf24"
+    },
+    "ocean_deep": {
+        "bg": "#08121c", "card_bg": "#0e1c2b", "card_inset": "#14273c",
+        "border": "#1d3a58", "fg": "#dbeafe", "fg_muted": "#7898bf",
+        "accent": "#0284c7", "accent_hover": "#38bdf8", "gold": "#fbbf24"
+    },
     "coffee_mocha": {
         "bg": "#1a120e", "card_bg": "#241a13", "card_inset": "#2e2119",
         "border": "#4a3729", "fg": "#faecd0", "fg_muted": "#b89f8c",
         "accent": "#d4a373", "accent_hover": "#e6be94", "gold": "#f4c06b"
     },
-    "dark": {
-        "bg": "#0e0e10", "card_bg": "#18181c", "card_inset": "#222228",
-        "border": "#383840", "fg": "#eaeaf0", "fg_muted": "#8888a0",
-        "accent": "#7c9cdc", "accent_hover": "#9ab5e8", "gold": "#f0d060"
-    },
-    "ocean_deep": {
-        "bg": "#0a141e", "card_bg": "#0f1e2e", "card_inset": "#152838",
-        "border": "#1e3c58", "fg": "#d8ecf8", "fg_muted": "#7a9ab8",
-        "accent": "#38a8d8", "accent_hover": "#60c0e8", "gold": "#50c8e8"
-    },
-    "forest_green": {
-        "bg": "#0e1a10", "card_bg": "#142018", "card_inset": "#1c2e1e",
-        "border": "#2e4830", "fg": "#d8f0d0", "fg_muted": "#80a880",
-        "accent": "#58b868", "accent_hover": "#70d080", "gold": "#b8d830"
-    },
-    "royal_purple": {
-        "bg": "#12101a", "card_bg": "#1a1628", "card_inset": "#221e32",
-        "border": "#3a3450", "fg": "#e8e0f8", "fg_muted": "#9088b0",
-        "accent": "#a078e0", "accent_hover": "#b898f0", "gold": "#e0b050"
-    },
-    "midnight_blue": {
-        "bg": "#0a0e18", "card_bg": "#101828", "card_inset": "#182038",
-        "border": "#283860", "fg": "#d0e0f8", "fg_muted": "#6888b0",
-        "accent": "#4888d8", "accent_hover": "#68a8f0", "gold": "#f8d050"
-    },
-    "sunset_rose": {
-        "bg": "#1c100e", "card_bg": "#261416", "card_inset": "#321c1e",
-        "border": "#502e30", "fg": "#f8e0d8", "fg_muted": "#b88888",
-        "accent": "#e86878", "accent_hover": "#f08898", "gold": "#f8a860"
-    },
-    "cherry_blossom": {
-        "bg": "#1a0e14", "card_bg": "#221420", "card_inset": "#2e1c2a",
-        "border": "#4a3048", "fg": "#f4dce8", "fg_muted": "#a880a0",
-        "accent": "#e070a0", "accent_hover": "#f090b8", "gold": "#f0a8c0"
-    },
-    "cyber_emerald": {
-        "bg": "#0c1210", "card_bg": "#121b18", "card_inset": "#182622",
-        "border": "#243c34", "fg": "#e0faed", "fg_muted": "#78aa96",
-        "accent": "#00d68f", "accent_hover": "#26e8a4", "gold": "#38e0a0"
+    "amber_glow": {
+        "bg": "#130e09", "card_bg": "#1c150e", "card_inset": "#271e14",
+        "border": "#453320", "fg": "#fef3c7", "fg_muted": "#bda27a",
+        "accent": "#f59e0b", "accent_hover": "#fbbf24", "gold": "#fbbf24"
     },
     "sandstorm": {
-        "bg": "#1e1810", "card_bg": "#282014", "card_inset": "#34281a",
-        "border": "#504028", "fg": "#f0e0c0", "fg_muted": "#a89070",
-        "accent": "#d8a850", "accent_hover": "#e8c070", "gold": "#f0c848"
+        "bg": "#18130d", "card_bg": "#221b12", "card_inset": "#2d2418",
+        "border": "#4a3c28", "fg": "#f5ebd9", "fg_muted": "#aa957a",
+        "accent": "#d97706", "accent_hover": "#f59e0b", "gold": "#fcd34d"
     },
-    "ecg_pulse": {
-        "bg": "#080b0e", "card_bg": "#0e1419", "card_inset": "#141d24",
-        "border": "#223340", "fg": "#e6f4f8", "fg_muted": "#6b8f9e",
-        "accent": "#00e5a3", "accent_hover": "#2bffa8", "gold": "#ff4d6d"
+    "sunset_rose": {
+        "bg": "#190e0e", "card_bg": "#231415", "card_inset": "#2f1b1c",
+        "border": "#4d2c2e", "fg": "#fae8e6", "fg_muted": "#b88a8d",
+        "accent": "#f43f5e", "accent_hover": "#fb7185", "gold": "#fbbf24"
     },
     "oled_black": {
-        "bg": "#000000", "card_bg": "#0a0a0a", "card_inset": "#141414",
-        "border": "#262626", "fg": "#ffffff", "fg_muted": "#888888",
-        "accent": "#00e5ff", "accent_hover": "#33ebff", "gold": "#ffd600"
+        "bg": "#000000", "card_bg": "#0b0b0d", "card_inset": "#141418",
+        "border": "#272730", "fg": "#ffffff", "fg_muted": "#8c8c9e",
+        "accent": "#06b6d4", "accent_hover": "#22d3ee", "gold": "#ffd600"
+    },
+    "dark": {
+        "bg": "#0f1013", "card_bg": "#17181d", "card_inset": "#20222a",
+        "border": "#333644", "fg": "#f1f3f7", "fg_muted": "#8c91a4",
+        "accent": "#6366f1", "accent_hover": "#818cf8", "gold": "#fbbf24"
+    },
+    "midnight_blue": {
+        "bg": "#080c16", "card_bg": "#0f1626", "card_inset": "#162037",
+        "border": "#233252", "fg": "#e0ecfc", "fg_muted": "#7793b8",
+        "accent": "#3b82f6", "accent_hover": "#60a5fa", "gold": "#fbbf24"
+    },
+    "nebula_cosmic": {
+        "bg": "#0b0618", "card_bg": "#120c24", "card_inset": "#1a1233",
+        "border": "#302052", "fg": "#f3e8ff", "fg_muted": "#9f8ac7",
+        "accent": "#8b5cf6", "accent_hover": "#a78bfa", "gold": "#fcd34d"
+    },
+    "forest_green": {
+        "bg": "#08130b", "card_bg": "#0f1d13", "card_inset": "#16281b",
+        "border": "#223d2a", "fg": "#e2f6e7", "fg_muted": "#78a885",
+        "accent": "#16a34a", "accent_hover": "#22c55e", "gold": "#fbbf24"
+    },
+    "royal_purple": {
+        "bg": "#110d1c", "card_bg": "#191428", "card_inset": "#221c36",
+        "border": "#3a3058", "fg": "#ede8f8", "fg_muted": "#9a8eb6",
+        "accent": "#9333ea", "accent_hover": "#a855f7", "gold": "#fbbf24"
     },
     "crimson_velvet": {
         "bg": "#14080a", "card_bg": "#1c0d10", "card_inset": "#281418",
         "border": "#481e26", "fg": "#fae8ea", "fg_muted": "#ba848b",
         "accent": "#e11d48", "accent_hover": "#f43f5e", "gold": "#fbbf24"
     },
+    "cherry_blossom": {
+        "bg": "#170b13", "card_bg": "#21111c", "card_inset": "#2c1826",
+        "border": "#46273d", "fg": "#fce7f3", "fg_muted": "#b588a4",
+        "accent": "#ec4899", "accent_hover": "#f472b6", "gold": "#fbbf24"
+    },
     "dracula_vamp": {
-        "bg": "#1e1f29", "card_bg": "#282a36", "card_inset": "#343746",
-        "border": "#44475a", "fg": "#f8f8f2", "fg_muted": "#a0a4bd",
-        "accent": "#ff79c6", "accent_hover": "#ff92d0", "gold": "#bd93f9"
-    },
-    "amber_glow": {
-        "bg": "#120e0a", "card_bg": "#1a140e", "card_inset": "#251c14",
-        "border": "#423222", "fg": "#fef3c7", "fg_muted": "#bba078",
-        "accent": "#f59e0b", "accent_hover": "#fbbf24", "gold": "#fbbf24"
-    },
-    "nebula_cosmic": {
-        "bg": "#0c071e", "card_bg": "#130c2c", "card_inset": "#1c123d",
-        "border": "#35236b", "fg": "#f3e8ff", "fg_muted": "#9d85c7",
-        "accent": "#8b5cf6", "accent_hover": "#a78bfa", "gold": "#c084fc"
+        "bg": "#1a1b24", "card_bg": "#222430", "card_inset": "#2a2d3c",
+        "border": "#3e4258", "fg": "#f8f8f2", "fg_muted": "#9ca3af",
+        "accent": "#ff79c6", "accent_hover": "#ff92d0", "gold": "#f1fa8c"
     },
     "synthwave_neon": {
         "bg": "#0d0818", "card_bg": "#160e28", "card_inset": "#22163b",
         "border": "#422068", "fg": "#fdf2f8", "fg_muted": "#b588c8",
-        "accent": "#f43f5e", "accent_hover": "#fb7185", "gold": "#06b6d4"
+        "accent": "#f43f5e", "accent_hover": "#fb7185", "gold": "#fcd34d"
     },
 }
 
@@ -574,8 +583,8 @@ def get_theme_palette(theme_id: str) -> Dict[str, str]:
     return THEME_PALETTES.get(theme_id, THEME_PALETTES["coffee_mocha"])
 
 def get_user_avatar_html(cfg: Dict[str, Any]) -> str:
-    """Returns HTML for the user's avatar (either custom image or preset SVG)."""
-    custom_path = cfg.get("custom_avatar_path", "")
+    """Returns HTML for the user's avatar (custom image, custom emoji, or preset SVG)."""
+    custom_path = resolve_custom_avatar_path(cfg.get("custom_avatar_path", ""))
     if custom_path and os.path.exists(custom_path):
         import base64
         try:
@@ -586,6 +595,8 @@ def get_user_avatar_html(cfg: Dict[str, Any]) -> str:
                     mime = "image/svg+xml"
                 elif ext in ("jpg", "jpeg"):
                     mime = "image/jpeg"
+                elif ext == "webp":
+                    mime = "image/webp"
                 else:
                     mime = "image/png"
                 return f'<img src="data:{mime};base64,{b64}" class="user-custom-avatar" style="width:100%; height:100%; object-fit:cover; border-radius:50%; border:2px solid var(--ab-gold);" />'
@@ -593,6 +604,10 @@ def get_user_avatar_html(cfg: Dict[str, Any]) -> str:
             print(f"[AnkiBiotic] Error loading custom avatar: {e}")
 
     av_type = cfg.get("avatar_type", "default")
+    if av_type == "custom_emoji" or (av_type not in AVATAR_PRESETS and cfg.get("custom_avatar_emoji")):
+        emoji = cfg.get("custom_avatar_emoji", "☕")
+        return f'<div class="user-emoji-avatar" style="width:100%; height:100%; display:flex; align-items:center; justify-content:center; font-size:24px; line-height:1; user-select:none;">{emoji}</div>'
+
     if av_type in AVATAR_PRESETS:
         return AVATAR_PRESETS[av_type]["svg"]
     return AVATAR_PRESETS["default"]["svg"]
@@ -601,24 +616,24 @@ def get_user_avatar_html(cfg: Dict[str, Any]) -> str:
 # Font presets for typography customization
 FONTS: Dict[str, Dict[str, Any]] = {
     "cairo": {
-        "name": "Cairo (الافتراضي)",
+        "name": "Cairo (الافتراضي - محلي)",
         "css": "'Cairo', 'Segoe UI', Tahoma, sans-serif",
-        "google": "Cairo:wght@400;600;700;800;900"
+        "google": None
     },
     "tajawal": {
         "name": "Tajawal (تجوال)",
         "css": "'Tajawal', 'Segoe UI', sans-serif",
-        "google": "Tajawal:wght@400;500;700;800"
+        "google": "Tajawal:wght@400;700"
     },
     "almarai": {
         "name": "Almarai (المراعي)",
         "css": "'Almarai', 'Segoe UI', sans-serif",
-        "google": "Almarai:wght@400;700;800"
+        "google": "Almarai:wght@400;700"
     },
     "alexandria": {
         "name": "Alexandria (الإسكندرية)",
         "css": "'Alexandria', 'Segoe UI', sans-serif",
-        "google": "Alexandria:wght@400;600;700;800"
+        "google": "Alexandria:wght@400;700"
     },
     "system": {
         "name": "System UI (خط النظام)",
@@ -627,11 +642,39 @@ FONTS: Dict[str, Dict[str, Any]] = {
     },
 }
 
+def get_font_face_css(font_key: str, addon_pkg: str = "ankibitk") -> str:
+    """Returns local @font-face CSS for bundled fonts (e.g. Cairo) for 100% offline usage."""
+    if font_key == "cairo":
+        return f"""
+        @font-face {{
+            font-family: 'Cairo';
+            font-style: normal;
+            font-weight: 400 800;
+            font-display: swap;
+            src: local('Cairo'),
+                 url('/_addons/{addon_pkg}/web/fonts/cairo-arabic.woff2') format('woff2');
+            unicode-range: U+0600-06FF, U+0750-077F, U+0870-0891, U+0897-08E1, U+08E3-08FF, U+FB50-FDFF, U+FE70-FEFC;
+        }}
+        @font-face {{
+            font-family: 'Cairo';
+            font-style: normal;
+            font-weight: 400 800;
+            font-display: swap;
+            src: local('Cairo'),
+                 url('/_addons/{addon_pkg}/web/fonts/cairo-latin.woff2') format('woff2');
+            unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F;
+        }}
+        """
+    return ""
+
 # Default configuration values for AnkiBiotic
 DEFAULTS: Dict[str, Any] = {
     "enabled": True,
+    "lite_mode": False,
     "theme": "coffee_mocha",
-    "language": "ar",
+    "last_light_theme": "latte_cream",
+    "last_dark_theme": "coffee_mocha",
+    "language": "auto",
     "daily_goal_enabled": True,
     "daily_goal_cards": 100,
     "show_eta": True,
@@ -665,6 +708,8 @@ DEFAULTS: Dict[str, Any] = {
     "profile_subtitle": "طالب علم ومراجع متميز",
     "avatar_type": "default",
     "custom_avatar_path": "",
+    "custom_avatar_emoji": "☕",
+    "custom_avatar_title": "",
     "profile_pic_svg": "",
     "default_heatmap_view": "year",
     "start_of_week": "sunday",
@@ -677,63 +722,347 @@ DEFAULTS: Dict[str, Any] = {
     "show_stat_time": True,
     "show_badges": True,
     "badges_default_collapsed": True,
+    "show_forecast": True,
+    "show_important_dates": True,
+    "enable_shortcuts": True,
+    "onboarding_completed": False,
+    "calendar_events_settings": {
+        "show_border": True,
+        "show_emoji": True,
+        "pulse_border": True
+    },
+    "event_categories": [
+        {"id": "exam", "name": "اختبار نهائي", "name_en": "Final Exam", "color": "#ef4444", "emoji": "📝"},
+        {"id": "midterm", "name": "امتحان نصفي", "name_en": "Midterm Exam", "color": "#f97316", "emoji": "📑"},
+        {"id": "quiz", "name": "كويز", "name_en": "Quiz", "color": "#eab308", "emoji": "✍️"},
+        {"id": "reminder", "name": "تذكير دراسي", "name_en": "Study Reminder", "color": "#3b82f6", "emoji": "💡"},
+        {"id": "deadline", "name": "موعد تسليم / مشروع", "name_en": "Deadline", "color": "#a855f7", "emoji": "⏰"},
+        {"id": "revision", "name": "جلسة مراجعة", "name_en": "Review Session", "color": "#10b981", "emoji": "🎯"},
+        {"id": "note", "name": "ملاحظة خاصة", "name_en": "Personal Note", "color": "#06b6d4", "emoji": "📌"}
+    ],
+    "calendar_events": []
 }
 
 _CONFIG_CACHE = None
 
-def get_config_path() -> str:
-    base_dir = os.path.dirname(os.path.abspath(__file__))
-    return os.path.join(base_dir, "config.json")
+def get_addon_root() -> str:
+    return os.path.dirname(os.path.abspath(__file__))
 
+def get_user_files_dir() -> str:
+    """Protected Anki directory (`user_files/`) preserved automatically across add-on updates."""
+    return os.path.join(get_addon_root(), "user_files")
+
+def get_default_config_path() -> str:
+    """Read-only package defaults shipped with the add-on."""
+    return os.path.join(get_addon_root(), "config.json")
+
+def get_user_config_path() -> str:
+    """Persistent user configuration stored inside Anki's protected user_files directory."""
+    return os.path.join(get_user_files_dir(), "user_config.json")
+
+def get_config_path() -> str:
+    """Active user configuration path (preserved across AnkiWeb updates)."""
+    return get_user_config_path()
+
+def get_events_storage_path() -> str:
+    """Dedicated events file inside user_files/ so calendar events survive updates and resets."""
+    return os.path.join(get_user_files_dir(), "events.json")
+
+def get_legacy_events_storage_path() -> str:
+    """Legacy root events.json path from versions prior to user_files/ persistence."""
+    return os.path.join(get_addon_root(), "events.json")
+
+def get_meta_path() -> str:
+    """Anki's native add-on meta.json file (also preserved across AnkiWeb updates)."""
+    return os.path.join(get_addon_root(), "meta.json")
+
+def resolve_custom_avatar_path(custom_path: str) -> str:
+    """Resolve stored avatar path (relative to add-on root, basename inside user_files/, or absolute)."""
+    if not custom_path or not isinstance(custom_path, str):
+        return ""
+    if os.path.isabs(custom_path):
+        if os.path.exists(custom_path):
+            return custom_path
+        fallback = os.path.join(get_user_files_dir(), os.path.basename(custom_path))
+        if os.path.exists(fallback):
+            return fallback
+        return ""
+    candidate = os.path.join(get_addon_root(), custom_path.replace("/", os.sep))
+    if os.path.exists(candidate):
+        return candidate
+    fallback = os.path.join(get_user_files_dir(), os.path.basename(custom_path))
+    if os.path.exists(fallback):
+        return fallback
+    return ""
+
+def persist_custom_avatar_file(src_path: str) -> str:
+    """Copy a user-selected avatar image into user_files/ so it survives Anki updates."""
+    if not src_path or not os.path.exists(src_path):
+        return src_path or ""
+    try:
+        user_dir = get_user_files_dir()
+        os.makedirs(user_dir, exist_ok=True)
+        src_abs = os.path.abspath(src_path)
+        user_dir_abs = os.path.abspath(user_dir)
+        ext = os.path.splitext(src_path)[1].lower() or ".png"
+        if os.path.dirname(src_abs) == user_dir_abs and os.path.basename(src_abs).startswith("custom_avatar."):
+            return f"user_files/{os.path.basename(src_abs)}"
+        for fn in os.listdir(user_dir):
+            if fn.startswith("custom_avatar."):
+                try:
+                    os.remove(os.path.join(user_dir, fn))
+                except Exception:
+                    pass
+        dest_name = f"custom_avatar{ext}"
+        dest_abs = os.path.join(user_dir, dest_name)
+        shutil.copy2(src_abs, dest_abs)
+        return f"user_files/{dest_name}"
+    except Exception as e:
+        print(f"[AnkiBiotic] Error persisting custom avatar: {e}")
+        return src_path
+
+def detect_anki_night_mode() -> bool:
+    """Detect whether Anki is currently in Night/Dark mode."""
+    try:
+        from aqt import mw
+        if mw and hasattr(mw, "pm") and mw.pm:
+            if hasattr(mw.pm, "night_mode"):
+                return bool(mw.pm.night_mode())
+            elif hasattr(mw.pm, "get_night_mode"):
+                return bool(mw.pm.get_night_mode())
+            elif hasattr(mw.pm, "meta") and isinstance(mw.pm.meta, dict):
+                return bool(mw.pm.meta.get("nightMode", False))
+    except Exception:
+        pass
+    return True
+
+def detect_anki_lang() -> str:
+    """Detect Anki's active UI language and map it to one of the 11 supported AnkiBiotic locales."""
+    try:
+        from .i18n import normalize_lang_code
+    except (ImportError, ValueError):
+        from i18n import normalize_lang_code
+
+    raw = ""
+    try:
+        import anki.lang
+        raw = getattr(anki.lang, "current_lang", "") or ""
+    except Exception:
+        pass
+
+    if not raw:
+        try:
+            from aqt import mw
+            if mw and hasattr(mw, "pm") and mw.pm and hasattr(mw.pm, "meta") and isinstance(mw.pm.meta, dict):
+                raw = str(mw.pm.meta.get("defLang") or mw.pm.meta.get("lang") or "")
+            if not raw and mw and hasattr(mw, "col") and mw.col and hasattr(mw.col, "get_config"):
+                raw = str(mw.col.get_config("lang", "") or "")
+        except Exception:
+            pass
+
+    if not raw:
+        return "en"
+    return normalize_lang_code(raw)
+
+def _read_json_dict(path: str) -> Any:
+    if os.path.exists(path):
+        try:
+            with open(path, "r", encoding="utf-8") as f:
+                data = json.load(f)
+                if isinstance(data, dict):
+                    return data
+        except Exception as e:
+            print(f"[AnkiBiotic] Error reading {os.path.basename(path)}: {e}")
+    return None
+
+def _merge_cfg_dict(cfg: Dict[str, Any], saved: Dict[str, Any]) -> None:
+    for k, v in saved.items():
+        if isinstance(v, dict) and isinstance(cfg.get(k), dict):
+            cfg[k].update(v)
+        else:
+            cfg[k] = v
+
+def _deep_copy_defaults() -> Dict[str, Any]:
+    cfg = dict(DEFAULTS)
+    cfg["custom_colors"] = dict(DEFAULTS["custom_colors"])
+    cfg["calendar_events_settings"] = dict(DEFAULTS["calendar_events_settings"])
+    cfg["event_categories"] = [dict(c) for c in DEFAULTS["event_categories"]]
+    cfg["calendar_events"] = [dict(e) for e in DEFAULTS["calendar_events"]]
+    return cfg
+
+def _has_legacy_user_edits(saved: Dict[str, Any]) -> bool:
+    """Detect whether an older pre-user_files config.json holds customized user data."""
+    if not saved:
+        return False
+    if saved.get("onboarding_completed"):
+        return True
+    uname = saved.get("user_name")
+    if uname and uname != DEFAULTS["user_name"]:
+        return True
+    if saved.get("calendar_events"):
+        return True
+    if (saved.get("custom_avatar_path") or "").strip():
+        return True
+    return False
+
+def _sync_events_file(events: list, categories: list) -> None:
+    """Safely persist events and categories to protected user_files/events.json file."""
+    try:
+        os.makedirs(get_user_files_dir(), exist_ok=True)
+        p = get_events_storage_path()
+        data = {
+            "calendar_events": events,
+            "event_categories": categories
+        }
+        with open(p, "w", encoding="utf-8") as f:
+            json.dump(data, f, indent=4, ensure_ascii=False)
+    except Exception as e:
+        print(f"[AnkiBiotic] Events backup error: {e}")
+
+def _load_events_from_backup() -> tuple:
+    """Load events and categories from user_files/events.json, falling back to legacy events.json."""
+    for p, is_legacy in (
+        (get_events_storage_path(), False),
+        (get_legacy_events_storage_path(), True),
+    ):
+        d = _read_json_dict(p)
+        if isinstance(d, dict):
+            evs = d.get("calendar_events")
+            cats = d.get("event_categories")
+            if is_legacy and (evs or cats):
+                _sync_events_file(
+                    evs if isinstance(evs, list) else [],
+                    cats if isinstance(cats, list) else [dict(c) for c in DEFAULTS["event_categories"]],
+                )
+            return (evs, cats)
+    return (None, None)
 
 def load_config() -> Dict[str, Any]:
     global _CONFIG_CACHE
     if _CONFIG_CACHE is not None:
         return _CONFIG_CACHE
 
-    path = get_config_path()
-    cfg = dict(DEFAULTS)
-    # Deep copy custom_colors
-    cfg["custom_colors"] = dict(DEFAULTS["custom_colors"])
-    if os.path.exists(path):
+    cfg = _deep_copy_defaults()
+    default_saved = _read_json_dict(get_default_config_path())
+    if default_saved:
+        _merge_cfg_dict(cfg, default_saved)
+
+    meta_raw = _read_json_dict(get_meta_path())
+    meta_cfg = (
+        meta_raw.get("config")
+        if isinstance(meta_raw, dict) and isinstance(meta_raw.get("config"), dict)
+        else None
+    )
+    if meta_cfg:
+        _merge_cfg_dict(cfg, meta_cfg)
+
+    user_path = get_user_config_path()
+    user_saved = _read_json_dict(user_path)
+    if user_saved:
+        _merge_cfg_dict(cfg, user_saved)
+
+    legacy_edited = bool(default_saved and _has_legacy_user_edits(default_saved))
+    has_saved_profile = bool(user_saved or meta_cfg or legacy_edited)
+
+    if not has_saved_profile:
+        # First-run smart detection: respect Anki's day/night mode & language
+        is_night = detect_anki_night_mode()
+        cfg["theme"] = "coffee_mocha" if is_night else "latte_cream"
+        cfg["language"] = "auto"
+
+    # Fallback to independent events.json if config has empty events
+    b_events, b_cats = _load_events_from_backup()
+    events_migrated = False
+    if b_events and not cfg.get("calendar_events"):
+        cfg["calendar_events"] = b_events
+        events_migrated = True
+    if b_cats and (not cfg.get("event_categories") or cfg.get("event_categories") == DEFAULTS["event_categories"]):
+        cfg["event_categories"] = b_cats
+        events_migrated = True
+
+    # Auto-migrate existing user settings from legacy config.json / meta.json / events.json into user_files/
+    if user_saved is None and (meta_cfg or legacy_edited or events_migrated):
+        raw_avatar = cfg.get("custom_avatar_path", "")
+        if raw_avatar and os.path.isabs(raw_avatar) and os.path.exists(raw_avatar):
+            cfg["custom_avatar_path"] = persist_custom_avatar_file(raw_avatar)
         try:
-            with open(path, "r", encoding="utf-8") as f:
-                saved = json.load(f)
-                if isinstance(saved, dict):
-                    for k, v in saved.items():
-                        if isinstance(v, dict) and isinstance(cfg.get(k), dict):
-                            cfg[k].update(v)
-                        else:
-                            cfg[k] = v
+            os.makedirs(get_user_files_dir(), exist_ok=True)
+            with open(user_path, "w", encoding="utf-8") as f:
+                json.dump(cfg, f, indent=4, ensure_ascii=False)
+            _sync_events_file(
+                cfg.get("calendar_events", []),
+                cfg.get("event_categories", DEFAULTS["event_categories"]),
+            )
         except Exception as e:
-            print(f"[AnkiBiotic] Error loading config: {e}")
+            print(f"[AnkiBiotic] Error migrating user config to user_files: {e}")
 
     _CONFIG_CACHE = cfg
     return cfg
 
+def _sync_anki_addon_meta(new_cfg: Dict[str, Any]) -> None:
+    """Best-effort mirror to Anki's meta.json via addonManager for dual persistence."""
+    try:
+        from aqt import mw
+        am = getattr(mw, "addonManager", None) if mw else None
+        if am and hasattr(am, "writeConfig"):
+            addon_pkg = __package__ or os.path.basename(get_addon_root())
+            am.writeConfig(addon_pkg, new_cfg)
+    except Exception:
+        pass
+
 def save_config(new_cfg: Dict[str, Any]) -> None:
     global _CONFIG_CACHE
     _CONFIG_CACHE = new_cfg
-    path = get_config_path()
     try:
+        os.makedirs(get_user_files_dir(), exist_ok=True)
+        path = get_user_config_path()
         with open(path, "w", encoding="utf-8") as f:
             json.dump(new_cfg, f, indent=4, ensure_ascii=False)
     except Exception as e:
         print(f"[AnkiBiotic] Error saving config: {e}")
 
+    # Mirror events and categories to protected user_files/events.json
+    evs = new_cfg.get("calendar_events", [])
+    cats = new_cfg.get("event_categories", DEFAULTS["event_categories"])
+    _sync_events_file(evs, cats)
+    _sync_anki_addon_meta(new_cfg)
+
 def invalidate_cache() -> None:
     global _CONFIG_CACHE
     _CONFIG_CACHE = None
 
-def reset_config() -> None:
+def reset_config(keep_user_data: bool = True) -> None:
+    """
+    Safely resets appearance and layout to defaults while strictly preserving
+    user exams, reminders, and custom categories.
+    """
     global _CONFIG_CACHE
+    cur_cfg = load_config()
+    events = list(get_calendar_events(cur_cfg))
+    categories = list(get_event_categories(cur_cfg))
+    user_name = cur_cfg.get("user_name")
+    profile_sub = cur_cfg.get("profile_subtitle")
+    onboarded = bool(cur_cfg.get("onboarding_completed", False))
+
     _CONFIG_CACHE = None
-    path = get_config_path()
-    if os.path.exists(path):
-        try:
-            os.remove(path)
-        except Exception as e:
-            print(f"[AnkiBiotic] Error resetting config: {e}")
+    new_cfg = _deep_copy_defaults()
+
+    # Adapt default theme according to current mode
+    is_night = detect_anki_night_mode()
+    new_cfg["theme"] = "coffee_mocha" if is_night else "latte_cream"
+    new_cfg["language"] = "auto"
+
+    if keep_user_data:
+        new_cfg["calendar_events"] = events
+        new_cfg["event_categories"] = categories
+        if user_name:
+            new_cfg["user_name"] = user_name
+        if profile_sub:
+            new_cfg["profile_subtitle"] = profile_sub
+        if onboarded:
+            new_cfg["onboarding_completed"] = True
+
+    save_config(new_cfg)
 
 def get_available_themes() -> Dict[str, str]:
     """Returns dict of theme_id -> display name."""
@@ -758,4 +1087,106 @@ def get_available_fonts() -> Dict[str, Dict[str, Any]]:
 def get_font_info(font_key: str) -> Dict[str, Any]:
     """Returns font info dictionary for given font key."""
     return FONTS.get(font_key, FONTS["cairo"])
+
+# ── Calendar Events & Categories Helpers ──
+import uuid
+import time
+
+def get_calendar_events(cfg: Dict[str, Any] = None) -> list:
+    if cfg is None:
+        cfg = load_config()
+    return cfg.get("calendar_events", [])
+
+def get_event_categories(cfg: Dict[str, Any] = None) -> list:
+    if cfg is None:
+        cfg = load_config()
+    return cfg.get("event_categories", DEFAULTS["event_categories"])
+
+def get_calendar_events_settings(cfg: Dict[str, Any] = None) -> dict:
+    if cfg is None:
+        cfg = load_config()
+    return cfg.get("calendar_events_settings", DEFAULTS["calendar_events_settings"])
+
+def add_calendar_event(date_str: str, title: str, category_id: str, notes: str = "") -> dict:
+    cfg = load_config()
+    events = list(cfg.get("calendar_events", []))
+    event_id = f"evt_{int(time.time())}_{uuid.uuid4().hex[:6]}"
+    new_event = {
+        "id": event_id,
+        "date": date_str,
+        "title": title.strip(),
+        "category_id": category_id,
+        "notes": notes.strip()
+    }
+    events.append(new_event)
+    cfg["calendar_events"] = events
+    save_config(cfg)
+    return new_event
+
+def update_calendar_event(event_id: str, date_str: str, title: str, category_id: str, notes: str = "") -> bool:
+    cfg = load_config()
+    events = list(cfg.get("calendar_events", []))
+    for ev in events:
+        if ev.get("id") == event_id:
+            ev["date"] = date_str
+            ev["title"] = title.strip()
+            ev["category_id"] = category_id
+            ev["notes"] = notes.strip()
+            cfg["calendar_events"] = events
+            save_config(cfg)
+            return True
+    return False
+
+def delete_calendar_event(event_id: str) -> bool:
+    cfg = load_config()
+    events = list(cfg.get("calendar_events", []))
+    initial_len = len(events)
+    events = [ev for ev in events if ev.get("id") != event_id]
+    if len(events) != initial_len:
+        cfg["calendar_events"] = events
+        save_config(cfg)
+        return True
+    return False
+
+def add_event_category(name: str, color: str, emoji: str, name_en: str = "") -> dict:
+    cfg = load_config()
+    cats = list(cfg.get("event_categories", DEFAULTS["event_categories"]))
+    cat_id = f"cat_{int(time.time())}_{uuid.uuid4().hex[:4]}"
+    new_cat = {
+        "id": cat_id,
+        "name": name.strip(),
+        "name_en": name_en.strip() or name.strip(),
+        "color": color,
+        "emoji": emoji.strip() or "📌"
+    }
+    cats.append(new_cat)
+    cfg["event_categories"] = cats
+    save_config(cfg)
+    return new_cat
+
+def update_event_category(cat_id: str, name: str, color: str, emoji: str, name_en: str = "") -> bool:
+    cfg = load_config()
+    cats = list(cfg.get("event_categories", DEFAULTS["event_categories"]))
+    for c in cats:
+        if c.get("id") == cat_id:
+            c["name"] = name.strip()
+            c["name_en"] = name_en.strip() or name.strip()
+            c["color"] = color
+            c["emoji"] = emoji.strip() or "📌"
+            cfg["event_categories"] = cats
+            save_config(cfg)
+            return True
+    return False
+
+def delete_event_category(cat_id: str) -> bool:
+    cfg = load_config()
+    cats = list(cfg.get("event_categories", DEFAULTS["event_categories"]))
+    initial_len = len(cats)
+    cats = [c for c in cats if c.get("id") != cat_id]
+    if len(cats) != initial_len:
+        cfg["event_categories"] = cats
+        save_config(cfg)
+        return True
+    return False
+
 

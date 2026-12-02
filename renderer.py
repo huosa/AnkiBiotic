@@ -8,14 +8,18 @@ Badges Strip, Day Details Modal, and Deck Tree.
 import os
 import json
 import html
+from datetime import datetime, date, timedelta
 from aqt import mw
 from aqt.deckbrowser import DeckBrowser
 
-from .config import load_config, get_user_avatar_html, get_font_info
-from .stats_engine import get_stats_data, calculate_eta, compute_badges
+from .config import (
+    load_config, get_user_avatar_html, get_font_info, get_font_face_css,
+    get_calendar_events, get_event_categories, get_calendar_events_settings
+)
+from .stats_engine import get_stats_data, calculate_eta, compute_badges, get_upcoming_forecast
 from .heatmap_engine import get_ankibiotic_heatmap_data
 from .deck_tree import build_ankibiotic_deck_tree
-from .i18n import get_t
+from .i18n import get_t, resolve_lang, get_js_locale
 
 def get_avatar_svg() -> str:
     """Returns elegant gold-accented avatar SVG."""
@@ -26,6 +30,36 @@ def get_avatar_svg() -> str:
         <path d="M26 78C26 64.7452 36.7452 54 50 54C63.2548 54 74 64.7452 74 78V84H26V78Z" fill="var(--ab-accent)"/>
     </svg>
     """
+
+# Cache for static web assets to prevent disk I/O on every page render
+_CSS_CACHE = None
+_JS_CACHE = None
+
+def get_web_assets(addon_dir: str):
+    global _CSS_CACHE, _JS_CACHE
+    if _CSS_CACHE is None:
+        css_path = os.path.join(addon_dir, "web", "style.css")
+        if os.path.exists(css_path):
+            try:
+                with open(css_path, "r", encoding="utf-8") as f:
+                    _CSS_CACHE = f.read()
+            except Exception:
+                _CSS_CACHE = ""
+        else:
+            _CSS_CACHE = ""
+
+    if _JS_CACHE is None:
+        js_path = os.path.join(addon_dir, "web", "ankibiotic.js")
+        if os.path.exists(js_path):
+            try:
+                with open(js_path, "r", encoding="utf-8") as f:
+                    _JS_CACHE = f.read()
+            except Exception:
+                _JS_CACHE = ""
+        else:
+            _JS_CACHE = ""
+
+    return _CSS_CACHE, _JS_CACHE
 
 def render_ankibiotic_deck_browser(self: DeckBrowser, reuse: bool = False) -> None:
     """
@@ -49,47 +83,55 @@ def render_ankibiotic_deck_browser(self: DeckBrowser, reuse: bool = False) -> No
             pass
 
     cfg = load_config()
-    lang = cfg.get("language", "ar")
+    lang = resolve_lang(cfg.get("language", "auto"))
     t = get_t(lang)
+    lite_mode = cfg.get('lite_mode', False)
 
     stats = get_stats_data(lang=lang)
     heatmap_data = get_ankibiotic_heatmap_data()
     heatmap_data["lang"] = lang
+    heatmap_data["lite_mode"] = lite_mode
+    heatmap_data["weeks_limit"] = 26 if lite_mode else 52
+    heatmap_data["events"] = get_calendar_events(cfg)
 
-    # Base web assets path
+    raw_cats = get_event_categories(cfg)
+    localized_cats = []
+    for c in raw_cats:
+        c_copy = dict(c)
+        cid = c_copy.get("id", "")
+        if f"cat_{cid}" in t:
+            c_copy["name"] = t[f"cat_{cid}"]
+            c_copy["name_en"] = t[f"cat_{cid}"]
+        elif lang != "ar" and c_copy.get("name_en"):
+            c_copy["name"] = c_copy["name_en"]
+        localized_cats.append(c_copy)
+    heatmap_data["categories"] = localized_cats
+    heatmap_data["events_settings"] = get_calendar_events_settings(cfg)
+
+    # Base web assets path (loaded via memory cache)
     addon_dir = os.path.dirname(__file__)
-    css_path = os.path.join(addon_dir, "web", "style.css")
-    js_path = os.path.join(addon_dir, "web", "ankibiotic.js")
+    css_content, js_content = get_web_assets(addon_dir)
 
-    css_content = ""
-    if os.path.exists(css_path):
-        try:
-            with open(css_path, "r", encoding="utf-8") as f:
-                css_content = f.read()
-        except Exception:
-            pass
-
-    js_content = ""
-    if os.path.exists(js_path):
-        try:
-            with open(js_path, "r", encoding="utf-8") as f:
-                js_content = f.read()
-        except Exception:
-            pass
-
-    # Dynamic Deck Tree with localization
-    deck_tree_html = build_ankibiotic_deck_tree(lang=lang)
+    # Dynamic Deck Tree with localization (also syncs DeckBrowser._render_data.tree)
+    deck_tree_html = build_ankibiotic_deck_tree(lang=lang, deck_browser=self)
 
     # User profile metadata
-    default_name = "المستخدم" if lang == "ar" else "User"
-    default_sub = "طالب علم ومراجع متميز" if lang == "ar" else "Avid Scholar & Continuous Learner"
-    user_name = html.escape(cfg.get("user_name", default_name))
-    profile_subtitle = html.escape(cfg.get("profile_subtitle", default_sub))
+    default_name = t.get("default_user_name", "Learner")
+    default_sub = t.get("default_profile_subtitle", "Medical Student & Avid Reviewer")
+    raw_name = str(cfg.get("user_name", "")).strip()
+    raw_sub = str(cfg.get("profile_subtitle", "")).strip()
+    if not raw_name or raw_name in ("المستخدم", "User", "Learner"):
+        raw_name = default_name
+    if not raw_sub or raw_sub in ("طالب علم ومراجع متميز", "Avid Scholar & Continuous Learner"):
+        raw_sub = default_sub
+    user_name = html.escape(raw_name)
+    profile_subtitle = html.escape(raw_sub)
     avatar_html = get_user_avatar_html(cfg)
 
-    # Theme body class
+    # Theme body class & performance lite mode
     theme = cfg.get('theme', 'coffee_mocha')
-    body_class = f'theme-{theme}'
+    lite_class = " ab-lite-mode" if lite_mode else ""
+    body_class = f'theme-{theme}{lite_class}'
 
     # Total due across all types
     total_due = stats.get('due_count', 0) + stats.get('new_count', 0) + stats.get('learn_count', 0)
@@ -201,7 +243,7 @@ def render_ankibiotic_deck_browser(self: DeckBrowser, reuse: bool = False) -> No
             lock_icon = "" if b["unlocked"] else '<span class="lock-overlay">🔒</span>'
             tooltip = f"{b['title']} - {b['desc']} ({b['progress_str']})"
             badges_items.append(f"""
-                <div class="badge-mini-item {cls}" title="{html.escape(tooltip)}">
+                <div class="badge-mini-item {cls}" onclick="pycmd('openAnkiBioticSettings:badges')" title="{html.escape(tooltip)}" style="cursor: pointer;">
                     <span class="badge-mini-icon">{b['icon']}</span>
                     {lock_icon}
                     <span class="badge-mini-title">{html.escape(b['title'])}</span>
@@ -329,6 +371,176 @@ def render_ankibiotic_deck_browser(self: DeckBrowser, reuse: bool = False) -> No
                 </section>
         """
 
+    # 7-Day Due Forecast Card (Lightweight & 4GB RAM optimized)
+    forecast_html = ""
+    if cfg.get("show_forecast", True):
+        try:
+            forecast_data = get_upcoming_forecast(days=7, lang=lang)
+            forecast_bars = []
+            for it in forecast_data.get("items", []):
+                cnt_val = it["due"]
+                is_zero = " is-zero" if cnt_val == 0 else ""
+                forecast_bars.append(f"""
+                    <div class="forecast-col{is_zero}" title="{it['label']} ({it['date_str']}): {cnt_val} {t.get('stat_due', 'مستحقة')}">
+                        <span class="forecast-count">{cnt_val}</span>
+                        <div class="forecast-bar-track">
+                            <div class="forecast-bar-fill" style="height: {it['bar_pct']}%;"></div>
+                        </div>
+                        <span class="forecast-label">{it['label']}</span>
+                        <span class="forecast-date">{it['display_date']}</span>
+                    </div>
+                """)
+
+            forecast_html = f"""
+                <!-- 7-Day Due Forecast Card -->
+                <section class="forecast-card" id="ankibiotic-forecast-card">
+                    <div class="forecast-header">
+                        <div class="forecast-title-box">
+                            <span class="forecast-icon">📈</span>
+                            <span class="forecast-title">{t.get('forecast_title', 'توقعات المراجعات للأيام الـ 7 القادمة')}</span>
+                        </div>
+                        <div class="forecast-meta-pills">
+                            <span class="forecast-pill highlight" title="{t.get('forecast_due_tomorrow', 'مستحق غداً: {count} بطاقة').format(count=forecast_data['due_tomorrow'])}">
+                                ⏳ {t.get('forecast_due_tomorrow', 'مستحق غداً: {count} بطاقة').format(count=forecast_data['due_tomorrow'])}
+                            </span>
+                            <span class="forecast-pill" title="{t.get('forecast_total_7days', 'إجمالي 7 أيام: {count} بطاقة').format(count=forecast_data['total_7days'])}">
+                                📅 {t.get('forecast_total_7days', 'إجمالي 7 أيام: {count} بطاقة').format(count=forecast_data['total_7days'])}
+                            </span>
+                        </div>
+                    </div>
+                    <div class="forecast-grid">
+                        {''.join(forecast_bars)}
+                    </div>
+                </section>
+            """
+        except Exception as e:
+            print(f"[AnkiBiotic] Error assembling forecast HTML: {e}")
+            forecast_html = ""
+
+    # Important Dates List (قائمة التواريخ المهمة القادمة)
+    important_dates_html = ""
+    if cfg.get("show_important_dates", True):
+        try:
+            today_obj = date.today()
+            cat_map = {c["id"]: c for c in get_event_categories(cfg)}
+            upcoming_events = []
+            for ev in get_calendar_events(cfg):
+                try:
+                    ev_date = datetime.strptime(ev["date"], "%Y-%m-%d").date()
+                    diff_days = (ev_date - today_obj).days
+                    if diff_days >= 0:
+                        cat = cat_map.get(ev.get("category_id"), {"id": "default", "name": "عام", "name_en": "General", "color": "#e9b872", "emoji": "📌"})
+                        upcoming_events.append({
+                            "id": ev["id"],
+                            "date_str": ev["date"],
+                            "date_obj": ev_date,
+                            "diff_days": diff_days,
+                            "title": html.escape(ev.get("title", "")),
+                            "notes": html.escape(ev.get("notes", "")),
+                            "category": cat
+                        })
+                except Exception:
+                    continue
+
+            upcoming_events.sort(key=lambda x: x["date_obj"])
+
+            months_list = t.get("months_full", ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"])
+
+            event_items_html = []
+            for uev in upcoming_events[:12]:
+                d_obj = uev["date_obj"]
+                month_name = months_list[d_obj.month - 1]
+                diff = uev["diff_days"]
+
+                if diff == 0:
+                    countdown_label = t.get("events_countdown_today", "اليوم ⚡")
+                    countdown_class = "today-glow"
+                elif diff == 1:
+                    countdown_label = t.get("events_countdown_tomorrow", "غداً ⏳")
+                    countdown_class = "tomorrow-badge"
+                else:
+                    countdown_label = t.get("events_countdown_days", "بعد {days} يوماً").format(days=diff)
+                    countdown_class = "future-badge"
+
+                cat_info = uev["category"]
+                cid = cat_info.get("id", "")
+                if f"cat_{cid}" in t:
+                    cat_name = t[f"cat_{cid}"]
+                elif lang == "ar":
+                    cat_name = cat_info.get("name", t.get("cat_general", "General"))
+                else:
+                    cat_name = cat_info.get("name_en") or cat_info.get("name", t.get("cat_general", "General"))
+                cat_color = cat_info.get("color", "#e9b872")
+                cat_emoji = cat_info.get("emoji", "📌")
+
+                event_items_html.append(f"""
+                    <div class="important-date-item" data-date="{uev['date_str']}" data-event-id="{uev['id']}" onclick="AnkiBiotic.locateDateOnHeatmap('{uev['date_str']}')" title="{t.get('events_locate_hint', 'انقر لتحديد وتكبير اليوم على جدول الخريطة')}">
+                        <div class="date-strip-indicator" style="background-color: {cat_color};"></div>
+                        <div class="date-badge-box">
+                            <span class="date-day-num">{d_obj.day}</span>
+                            <span class="date-month-name">{month_name}</span>
+                        </div>
+                        <div class="date-main-content">
+                            <div class="date-top-row">
+                                <span class="date-cat-pill" style="background-color: {cat_color}22; color: {cat_color}; border: 1px solid {cat_color}44;">
+                                    <span>{cat_emoji}</span>
+                                    <span>{html.escape(cat_name)}</span>
+                                </span>
+                                <span class="date-countdown-pill {countdown_class}">{countdown_label}</span>
+                            </div>
+                            <h4 class="date-event-title">{uev['title']}</h4>
+                            {f'<p class="date-event-notes">{uev["notes"]}</p>' if uev["notes"] else ''}
+                        </div>
+                        <div class="date-actions-group" onclick="event.stopPropagation()">
+                            <button class="date-action-icon-btn locate-btn" onclick="AnkiBiotic.locateDateOnHeatmap('{uev['date_str']}')" title="{t.get('events_locate_hint', 'تحديد في الجدول')}">
+                                🔍
+                            </button>
+                            <button class="date-action-icon-btn edit-btn" onclick="pycmd('ab_edit_event:{uev['id']}')" title="{t.get('edit', 'تعديل')}">
+                                ✏️
+                            </button>
+                            <button class="date-action-icon-btn delete-btn" onclick="pycmd('ab_delete_event:{uev['id']}')" title="{t.get('delete', 'حذف')}">
+                                🗑️
+                            </button>
+                        </div>
+                    </div>
+                """)
+
+            count_badge_text = t.get("events_list_count", "{count} مواعيد قادمة").format(count=len(upcoming_events))
+            empty_hint_html = f"""
+                <div class="important-dates-empty">
+                    <span class="empty-icon">🗓️</span>
+                    <p>{t.get('events_list_empty', 'لا توجد مواعيد مسجلة قادمة • أضف مواعيد اختباراتك وتذكيراتك لتظهر على الجدول')}</p>
+                    <button type="button" class="empty-add-btn" onclick="pycmd('ab_add_event')">
+                        {t.get('events_list_add_btn', '➕ إضافة موعد جديد')}
+                    </button>
+                </div>
+            """ if not event_items_html else ""
+
+            important_dates_html = f"""
+                <!-- Important Dates & Milestones List -->
+                <section class="important-dates-card" id="ankibiotic-important-dates-card">
+                    <div class="important-dates-header">
+                        <div class="important-dates-title-group">
+                            <span class="dates-header-icon">📌</span>
+                            <h3 class="dates-header-title">{t.get('events_list_title', 'المواعيد والتواريخ المهمة القادمة')}</h3>
+                            <span class="dates-count-pill">{count_badge_text}</span>
+                        </div>
+                        <div class="important-dates-actions">
+                            <button type="button" class="add-event-quick-btn" onclick="pycmd('ab_add_event')" title="{t.get('events_list_add_btn', '➕ إضافة موعد جديد')}">
+                                <span>{t.get('events_list_add_btn', '➕ إضافة موعد جديد')}</span>
+                            </button>
+                        </div>
+                    </div>
+                    <div class="important-dates-list-wrap">
+                        {''.join(event_items_html)}
+                        {empty_hint_html}
+                    </div>
+                </section>
+            """
+        except Exception as e:
+            print(f"[AnkiBiotic] Error assembling important dates HTML: {e}")
+            important_dates_html = ""
+
     # Heatmap default view & buttons state
     default_view = cfg.get("default_heatmap_view", "year")
     start_of_week = cfg.get("start_of_week", "sunday")
@@ -345,7 +557,9 @@ def render_ankibiotic_deck_browser(self: DeckBrowser, reuse: bool = False) -> No
     font_key = cfg.get("font_family_preset", "cairo")
     font_info = get_font_info(font_key)
     font_css = font_info.get("css", "'Cairo', 'Segoe UI', Tahoma, sans-serif")
-    google_font_url = f"https://fonts.googleapis.com/css2?family={font_info['google']}&display=swap" if font_info.get("google") else ""
+    addon_pkg = os.path.basename(addon_dir)
+    font_face_css = get_font_face_css(font_key, addon_pkg=addon_pkg)
+    google_font_url = f"https://fonts.googleapis.com/css2?family={font_info['google']}&display=swap" if font_info.get("google") and not cfg.get("lite_mode", False) else ""
     google_font_tag = f'<link rel="stylesheet" href="{google_font_url}">' if google_font_url else ""
     ui_scale = float(cfg.get("ui_scale", 100)) / 100.0
 
@@ -365,6 +579,17 @@ def render_ankibiotic_deck_browser(self: DeckBrowser, reuse: bool = False) -> No
                     </div>
                     <div class="hm-modal-level-tag" id="hm-modal-level-tag"></div>
                     <p class="hm-modal-desc" id="hm-modal-desc"></p>
+
+                    <!-- Events & Reminders Section -->
+                    <div id="hm-modal-events-section" class="hm-modal-events-section">
+                        <div class="hm-modal-events-header">
+                            <span class="hm-events-title">{t.get('modal_events_title', '📌 Events & Reminders')}</span>
+                            <button type="button" class="hm-modal-add-event-btn" id="hm-modal-add-event-btn">
+                                {t.get('modal_add_event_btn', '➕ Add Event for This Day')}
+                            </button>
+                        </div>
+                        <div id="hm-modal-events-list" class="hm-modal-events-list"></div>
+                    </div>
                 </div>
                 <div class="hm-modal-footer">
                     <button class="hm-modal-browse-btn" id="hm-modal-browse-btn">
@@ -387,6 +612,7 @@ def render_ankibiotic_deck_browser(self: DeckBrowser, reuse: bool = False) -> No
         <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
         {google_font_tag}
         <style>
+            {font_face_css}
             :root, body, html {{
                 --ab-radius: {card_radius}px !important;
                 --ab-card-opacity: {card_opacity} !important;
@@ -407,7 +633,7 @@ def render_ankibiotic_deck_browser(self: DeckBrowser, reuse: bool = False) -> No
             <aside class="ankibiotic-sidebar">
 
                 <!-- Profile Card -->
-                <div class="profile-section">
+                <div class="profile-section" onclick="pycmd('openAnkiBioticSettings:profile')" style="cursor: pointer;" title="{t['settings_title']}">
                     <div class="profile-avatar-box">
                         {avatar_html}
                     </div>
@@ -431,9 +657,30 @@ def render_ankibiotic_deck_browser(self: DeckBrowser, reuse: bool = False) -> No
                 <!-- Decks Panel -->
                 <div class="decks-panel">
                     <div class="decks-panel-header">
-                        <h3>{t['decks_title']}</h3>
-                        <span class="badge badge-due">{total_due} {t['due_badge']}</span>
+                        <div class="decks-title-group">
+                            <h3>{t['decks_title']}</h3>
+                            <span class="badge badge-due">{total_due} {t['due_badge']}</span>
+                        </div>
+                        <div class="deck-tree-tools">
+                            <button type="button" class="deck-tree-tool-btn" onclick="AnkiBiotic.collapseAllDecks()" title="{t.get('deck_collapse_all', 'طي الكل')}">
+                                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+                            </button>
+                            <button type="button" class="deck-tree-tool-btn" onclick="AnkiBiotic.expandAllDecks()" title="{t.get('deck_expand_all', 'توسيع الكل')}">
+                                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+                            </button>
+                        </div>
                     </div>
+
+                    <!-- Instant Deck Search Bar -->
+                    <div class="deck-search-wrap">
+                        <span class="deck-search-icon">
+                            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+                        </span>
+                        <input type="text" id="ankibiotic-deck-search" class="deck-search-input" placeholder="{t.get('deck_search_placeholder', '🔍 بحث في الرزم... (/ )')}" autocomplete="off" spellcheck="false" oninput="AnkiBiotic.filterDecks(this.value)">
+                        <button type="button" id="deck-search-clear" class="deck-search-clear" style="display:none;" onclick="AnkiBiotic.clearDeckSearch()" title="{t.get('clear', 'Clear')}">✕</button>
+                    </div>
+                    <div id="deck-search-no-results" class="deck-search-empty" style="display:none;">{t.get('deck_search_no_results', 'لا توجد رزم مطابقة')}</div>
+
                     <div class="deck-scroll-list" id="ankibiotic-deck-tree">
                         {deck_tree_html}
                     </div>
@@ -477,6 +724,8 @@ def render_ankibiotic_deck_browser(self: DeckBrowser, reuse: bool = False) -> No
                 {goal_html}
 
                 {stats_grid_html}
+
+                {forecast_html}
 
                 <!-- 52-Week Heatmap Card -->
                 <section class="heatmap-card">
@@ -532,7 +781,14 @@ def render_ankibiotic_deck_browser(self: DeckBrowser, reuse: bool = False) -> No
                     </div>
                 </section>
 
+                {important_dates_html}
+
                 {badges_strip_html}
+
+                <!-- Subtle Keyboard Shortcuts Bar -->
+                <div class="shortcuts-footer-bar">
+                    <span>⌨️ {t.get('shortcuts_hint', 'اختصارات سريعة: [/] للبحث • [S] للمذاكرة • [W/M/Y] للخريطة • [,] للإعدادات • [A] لإضافة بطاقة • [B] للمتصفح')}</span>
+                </div>
 
             </main>
 
@@ -544,6 +800,8 @@ def render_ankibiotic_deck_browser(self: DeckBrowser, reuse: bool = False) -> No
             window.ANKIBIOTIC_HEATMAP_DATA = {json.dumps(heatmap_data)};
             window.ANKIBIOTIC_STATS = {json.dumps(stats)};
             window.ANKIBIOTIC_LANG = "{lang}";
+            window.ANKIBIOTIC_LOCALE = {json.dumps(get_js_locale(lang))};
+            window.ANKIBIOTIC_ENABLE_SHORTCUTS = {json.dumps(bool(cfg.get("enable_shortcuts", True)))};
             {js_content}
         </script>
     </body>

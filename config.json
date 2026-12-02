@@ -1,7 +1,8 @@
 {
     "enabled": true,
-    "theme": "ocean_deep",
-    "language": "ar",
+    "lite_mode": false,
+    "theme": "coffee_mocha",
+    "language": "auto",
     "daily_goal_enabled": true,
     "daily_goal_cards": 100,
     "show_eta": true,
@@ -35,6 +36,8 @@
     "profile_subtitle": "طالب علم ومراجع متميز",
     "avatar_type": "default",
     "custom_avatar_path": "",
+    "custom_avatar_emoji": "☕",
+    "custom_avatar_title": "",
     "profile_pic_svg": "",
     "default_heatmap_view": "year",
     "start_of_week": "sunday",
@@ -46,5 +49,24 @@
     "show_stat_pace": true,
     "show_stat_time": true,
     "show_badges": true,
-    "badges_default_collapsed": true
+    "badges_default_collapsed": true,
+    "show_forecast": true,
+    "show_important_dates": true,
+    "enable_shortcuts": true,
+    "onboarding_completed": false,
+    "calendar_events_settings": {
+        "show_border": true,
+        "show_emoji": true,
+        "pulse_border": true
+    },
+    "event_categories": [
+        {"id": "exam", "name": "اختبار نهائي", "name_en": "Final Exam", "color": "#ef4444", "emoji": "📝"},
+        {"id": "midterm", "name": "امتحان نصفي", "name_en": "Midterm Exam", "color": "#f97316", "emoji": "📑"},
+        {"id": "quiz", "name": "كويز", "name_en": "Quiz", "color": "#eab308", "emoji": "✍️"},
+        {"id": "reminder", "name": "تذكير دراسي", "name_en": "Study Reminder", "color": "#3b82f6", "emoji": "💡"},
+        {"id": "deadline", "name": "موعد تسليم / مشروع", "name_en": "Deadline", "color": "#a855f7", "emoji": "⏰"},
+        {"id": "revision", "name": "جلسة مراجعة", "name_en": "Review Session", "color": "#10b981", "emoji": "🎯"},
+        {"id": "note", "name": "ملاحظة خاصة", "name_en": "Personal Note", "color": "#06b6d4", "emoji": "📌"}
+    ],
+    "calendar_events": []
 }

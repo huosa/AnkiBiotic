@@ -5,9 +5,16 @@ Retention, Pace (cards/sec), Time, Studied, and Streak metrics.
 
 from typing import Dict, Any, Tuple
 from datetime import datetime, date, timedelta
+import time
 from aqt import mw
 
-def get_stats_data(lang: str = "ar") -> Dict[str, Any]:
+_STREAK_CACHE = {
+    "max_id": None,
+    "date": None,
+    "streak": 0
+}
+
+def get_stats_data(lang: str = "auto") -> Dict[str, Any]:
     """
     Computes real-time review stats from revlog:
     - studied_today
@@ -18,11 +25,16 @@ def get_stats_data(lang: str = "ar") -> Dict[str, Any]:
     - streak (consecutive days of reviews)
     - counts: new, learn, review
     """
+    try:
+        from .i18n import get_t
+    except (ImportError, ValueError):
+        from i18n import get_t
+    t = get_t(lang)
+
     if not mw or not mw.col:
-        time_zero = "0 min" if lang == "en" else "0 دقيقة"
         return {
             "studied": 0,
-            "time_formatted": time_zero,
+            "time_formatted": t.get("time_zero", "0 min"),
             "time_seconds": 0,
             "pace_cards_per_sec": 0.0,
             "pace_sec_per_card": 0.0,
@@ -77,9 +89,9 @@ def get_stats_data(lang: str = "ar") -> Dict[str, Any]:
     hours = int(minutes // 60)
     rem_min = minutes % 60
     if hours > 0:
-        time_str = f"{hours}h {rem_min}m" if lang == "en" else f"{hours} ساعة {rem_min} د"
+        time_str = t.get("time_hours_min", "{hours}h {mins}m").format(hours=hours, mins=rem_min)
     else:
-        time_str = f"{minutes} min" if lang == "en" else f"{minutes} دقيقة"
+        time_str = t.get("time_mins", "{mins} min").format(mins=minutes)
 
 
     # 2. Streak calculation (consecutive days with reviews)
@@ -87,19 +99,25 @@ def get_stats_data(lang: str = "ar") -> Dict[str, Any]:
 
     # 3. Deck summary counts (due, new, learn) across all decks
     try:
-        counts = col.db.first(
-            """
-            SELECT 
-                sum(case when queue IN (1, 3) then 1 else 0 end),
-                sum(case when queue = 2 and due <= ? then 1 else 0 end),
-                sum(case when queue = 0 then 1 else 0 end)
-            FROM cards
-            """,
-            col.sched.today
-        ) or (0, 0, 0)
-        learn_c = counts[0] or 0
-        due_c = counts[1] or 0
-        new_c = counts[2] or 0
+        if hasattr(col.sched, "deck_due_tree"):
+            tree = col.sched.deck_due_tree()
+            new_c = sum(getattr(c, "new_count", 0) for c in tree.children)
+            learn_c = sum(getattr(c, "learn_count", 0) for c in tree.children)
+            due_c = sum(getattr(c, "review_count", 0) for c in tree.children)
+        else:
+            counts = col.db.first(
+                """
+                SELECT 
+                    sum(case when queue IN (1, 3) then 1 else 0 end),
+                    sum(case when queue = 2 and due <= ? then 1 else 0 end),
+                    sum(case when queue = 0 then 1 else 0 end)
+                FROM cards
+                """,
+                col.sched.today
+            ) or (0, 0, 0)
+            learn_c = counts[0] or 0
+            due_c = counts[1] or 0
+            new_c = counts[2] or 0
     except Exception:
         learn_c = due_c = new_c = 0
 
@@ -116,13 +134,98 @@ def get_stats_data(lang: str = "ar") -> Dict[str, Any]:
         "due_count": due_c,
     }
 
+def get_upcoming_forecast(days: int = 7, lang: str = "ar") -> Dict[str, Any]:
+    """
+    Computes upcoming reviews forecast for the next 7 days.
+    Uses indexed queries on `queue` and `due` to minimize memory and execution time.
+    """
+    if not mw or not mw.col:
+        return {"items": [], "total_7days": 0, "due_tomorrow": 0, "daily_avg": 0, "max_due": 0}
+
+    col = mw.col
+    try:
+        today_int = col.sched.today
+        today_date = date.today()
+
+        end_int = today_int + days
+        rows = col.db.all(
+            "SELECT due, count() FROM cards WHERE queue = 2 AND due > ? AND due <= ? GROUP BY due",
+            today_int, end_int
+        )
+        due_map = {row[0]: row[1] for row in rows}
+
+        try:
+            from .i18n import get_t
+        except (ImportError, ValueError):
+            from i18n import get_t
+        t = get_t(lang)
+
+        wd_list = t.get("weekdays_mon", ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"])
+
+        items = []
+        total_7 = 0
+        due_tomorrow = 0
+        max_due = 1
+
+        for offset in range(1, days + 1):
+            target_int = today_int + offset
+            target_date = today_date + timedelta(days=offset)
+            cnt = due_map.get(target_int, 0)
+            total_7 += cnt
+            if offset == 1:
+                due_tomorrow = cnt
+                label = t.get("tomorrow", "Tomorrow")
+            else:
+                label = wd_list[target_date.weekday()]
+
+            if cnt > max_due:
+                max_due = cnt
+
+            items.append({
+                "offset": offset,
+                "label": label,
+                "date_str": target_date.strftime("%Y-%m-%d"),
+                "display_date": target_date.strftime("%d/%m"),
+                "due": cnt
+            })
+
+        for it in items:
+            it["bar_pct"] = max(12, int((it["due"] / max_due) * 100)) if max_due > 0 else 12
+
+        daily_avg = round(total_7 / days, 1) if days > 0 else 0
+
+        return {
+            "items": items,
+            "total_7days": total_7,
+            "due_tomorrow": due_tomorrow,
+            "daily_avg": daily_avg,
+            "max_due": max_due
+        }
+    except Exception as e:
+        print(f"[AnkiBiotic] Forecast error: {e}")
+        return {"items": [], "total_7days": 0, "due_tomorrow": 0, "daily_avg": 0, "max_due": 0}
+
 def compute_review_streak() -> int:
-    """Calculate the consecutive daily streak of study."""
+    """Calculate the consecutive daily streak of study with caching and indexed query."""
     if not mw or not mw.col:
         return 0
 
     try:
         col = mw.col
+        curr = date.today()
+
+        try:
+            current_max_id = col.db.scalar("SELECT max(id) FROM revlog") or 0
+        except Exception:
+            current_max_id = 0
+
+        global _STREAK_CACHE
+        if (
+            _STREAK_CACHE["max_id"] == current_max_id
+            and _STREAK_CACHE["date"] == curr
+        ):
+            return _STREAK_CACHE["streak"]
+
         try:
             if hasattr(col, "get_config"):
                 rollover_hours = col.get_config("rollover", 4)
@@ -134,23 +237,30 @@ def compute_review_streak() -> int:
             rollover_hours = 4
         rollover_sec = int(rollover_hours * 3600)
 
+        # Optimization: Filter by id >= past 400 days to leverage index on id
+        # and prevent full-table scan on huge collections
+        min_streak_ms = int(time.time() - (400 * 86400)) * 1000
+
         rows = col.db.all(
             """
             SELECT DISTINCT
                 STRFTIME('%Y-%m-%d', (id / 1000) - ?, 'unixepoch', 'localtime') as study_day
             FROM revlog
-            WHERE type IN (0,1,2,3)
+            WHERE type IN (0,1,2,3) AND id >= ?
             ORDER BY study_day DESC
             LIMIT 365
             """,
-            rollover_sec
+            rollover_sec,
+            min_streak_ms
         )
 
         if not rows:
+            _STREAK_CACHE["max_id"] = current_max_id
+            _STREAK_CACHE["date"] = curr
+            _STREAK_CACHE["streak"] = 0
             return 0
 
         study_dates = {r[0] for r in rows if r[0]}
-        curr = date.today()
         today_iso = curr.isoformat()
         yesterday_iso = (curr - timedelta(days=1)).isoformat()
 
@@ -161,12 +271,18 @@ def compute_review_streak() -> int:
         elif yesterday_iso in study_dates:
             check_date = curr - timedelta(days=1)
         else:
+            _STREAK_CACHE["max_id"] = current_max_id
+            _STREAK_CACHE["date"] = curr
+            _STREAK_CACHE["streak"] = 0
             return 0
 
         while check_date.isoformat() in study_dates:
             streak += 1
             check_date -= timedelta(days=1)
 
+        _STREAK_CACHE["max_id"] = current_max_id
+        _STREAK_CACHE["date"] = curr
+        _STREAK_CACHE["streak"] = streak
         return streak
     except Exception as e:
         print(f"[AnkiBiotic] Error computing streak: {e}")
@@ -209,20 +325,13 @@ def calculate_eta(stats: Dict[str, Any], lang: str = "ar") -> Dict[str, Any]:
     leftover_min = rem_min % 60
 
     if rem_hr > 0:
-        if lang == "ar":
-            rem_str = f"{rem_hr} س و {leftover_min} د"
-        else:
-            rem_str = f"{rem_hr}h {leftover_min}m"
+        rem_str = t.get("eta_hours_min", "{hours}h {mins}m").format(hours=rem_hr, mins=leftover_min)
     else:
-        if lang == "ar":
-            rem_str = f"{rem_min} دقيقة"
-        else:
-            rem_str = f"{rem_min} min"
+        rem_str = t.get("eta_mins", "{mins} min").format(mins=rem_min)
 
     finish_dt = datetime.now() + timedelta(seconds=remaining_sec)
     finish_clock = finish_dt.strftime("%I:%M %p")
-    if lang == "ar":
-        finish_clock = finish_clock.replace("AM", "صباحاً").replace("PM", "مساءً")
+    finish_clock = finish_clock.replace("AM", t.get("am", "AM")).replace("PM", t.get("pm", "PM"))
 
     eta_tmpl = t.get("eta_remaining", "متبقي تقريباً {time}")
     rem_label = eta_tmpl.format(time=rem_str)
@@ -272,7 +381,7 @@ def compute_badges(stats: Dict[str, Any], total_reviews_ever: int = 0, lang: str
     except Exception:
         goal_cards = 100
 
-    # Check review times for early bird / night owl
+    # Check review times for early bird / night owl using fast EXISTS queries
     early_bird_unlocked = False
     night_owl_unlocked = False
     if mw and hasattr(mw, "col") and mw.col:
@@ -281,14 +390,16 @@ def compute_badges(stats: Dict[str, Any], total_reviews_ever: int = 0, lang: str
             if callable(day_cutoff):
                 day_cutoff = day_cutoff()
             day_cutoff_ms = (int(day_cutoff) - 86400) * 1000
-            hours = mw.col.db.list(
-                "SELECT CAST(strftime('%H', (id / 1000), 'unixepoch', 'localtime') AS INTEGER) "
-                "FROM revlog WHERE id > ? AND type IN (0,1,2,3)",
+            early_bird_unlocked = bool(mw.col.db.scalar(
+                "SELECT 1 FROM revlog WHERE id > ? AND type IN (0,1,2,3) "
+                "AND CAST(strftime('%H', (id / 1000), 'unixepoch', 'localtime') AS INTEGER) < 8 LIMIT 1",
                 day_cutoff_ms
-            )
-            if hours:
-                early_bird_unlocked = any(h < 8 for h in hours)
-                night_owl_unlocked = any(h >= 23 for h in hours)
+            ))
+            night_owl_unlocked = bool(mw.col.db.scalar(
+                "SELECT 1 FROM revlog WHERE id > ? AND type IN (0,1,2,3) "
+                "AND CAST(strftime('%H', (id / 1000), 'unixepoch', 'localtime') AS INTEGER) >= 23 LIMIT 1",
+                day_cutoff_ms
+            ))
         except Exception:
             pass
 
@@ -434,7 +545,7 @@ def compute_badges(stats: Dict[str, Any], total_reviews_ever: int = 0, lang: str
             "desc": t.get("badge_clean_slate_desc", "إنهاء جميع البطاقات المستحقة لليوم"),
             "icon": "🧹",
             "unlocked": due_remaining == 0 and studied >= 5,
-            "progress_str": ("✅ تم تصفير الرزم" if lang == "ar" else "✅ All clear") if (due_remaining == 0 and studied >= 5) else f"{due_remaining} {t.get('stat_due', 'مستحقة')}"
+            "progress_str": t.get("badge_status_all_clear", "✅ All clear") if (due_remaining == 0 and studied >= 5) else f"{due_remaining} {t.get('stat_due', 'Due')}"
         },
 
         # --- Speed & Rhythm ---
@@ -462,7 +573,7 @@ def compute_badges(stats: Dict[str, Any], total_reviews_ever: int = 0, lang: str
             "desc": t.get("badge_early_bird_desc", "إتمام جلسة مراجعة قبل الساعة 8 صباحاً"),
             "icon": "🌅",
             "unlocked": early_bird_unlocked,
-            "progress_str": ("✅ محققة اليوم" if lang == "ar" else "✅ Today") if early_bird_unlocked else ("قبل 8:00 ص" if lang == "ar" else "Before 8:00 AM")
+            "progress_str": t.get("badge_status_today", "✅ Today") if early_bird_unlocked else t.get("badge_before_8am", "Before 8:00 AM")
         },
         {
             "id": "night_owl",
@@ -470,7 +581,7 @@ def compute_badges(stats: Dict[str, Any], total_reviews_ever: int = 0, lang: str
             "desc": t.get("badge_night_owl_desc", "إتمام جلسة مراجعة بعد الساعة 11 مساءً"),
             "icon": "🦉",
             "unlocked": night_owl_unlocked,
-            "progress_str": ("✅ محققة اليوم" if lang == "ar" else "✅ Today") if night_owl_unlocked else ("بعد 11:00 م" if lang == "ar" else "After 11:00 PM")
+            "progress_str": t.get("badge_status_today", "✅ Today") if night_owl_unlocked else t.get("badge_after_11pm", "After 11:00 PM")
         },
 
         # --- Antibiotic Med Badges (منظومة المضادات الحيوية السريرية) ---
@@ -520,7 +631,7 @@ def compute_badges(stats: Dict[str, Any], total_reviews_ever: int = 0, lang: str
             "desc": t.get("badge_med_culture_negative_desc", "القضاء على العدوى بتصفير الرزم بالكامل (15+ بطاقة اليوم)"),
             "icon": "🧪",
             "unlocked": due_remaining == 0 and studied >= 15,
-            "progress_str": ("✅ تعقيم كامل" if lang == "ar" else "✅ All clear") if (due_remaining == 0 and studied >= 15) else f"{due_remaining} {t.get('stat_due', 'مستحقة')}"
+            "progress_str": t.get("badge_status_sterile", "✅ Sterile") if (due_remaining == 0 and studied >= 15) else f"{due_remaining} {t.get('stat_due', 'Due')}"
         },
     ]
 
