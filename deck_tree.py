@@ -182,7 +182,7 @@ def _render_node_children(children: List[Any], depth: int = 0, default_collapsed
                 <span class="deck-folder-icon">
                     <svg width="14" height="14"><use href="#ab-icon-folder"/></svg>
                 </span>
-                <span class="deck-title" title="{deck_name}">{deck_name}</span>
+                <span class="deck-title" dir="auto" title="{deck_name}">{deck_name}</span>
             </div>
             <div class="deck-counts">
                 {badges_html}

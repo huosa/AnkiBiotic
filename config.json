@@ -1,7 +1,8 @@
 {
     "enabled": true,
     "lite_mode": false,
-    "theme": "coffee_mocha",
+    "theme": "sapphire_platinum",
+    "logo_style": "official",
     "language": "auto",
     "daily_goal_enabled": true,
     "daily_goal_cards": 100,

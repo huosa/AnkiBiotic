@@ -14,7 +14,8 @@ from aqt.deckbrowser import DeckBrowser
 
 from .config import (
     load_config, get_user_avatar_html, get_font_info, get_font_face_css,
-    get_calendar_events, get_event_categories, get_calendar_events_settings
+    get_calendar_events, get_event_categories, get_calendar_events_settings,
+    get_brand_badge_html
 )
 from .stats_engine import get_stats_data, calculate_eta, compute_badges, get_upcoming_forecast
 from .heatmap_engine import get_ankibiotic_heatmap_data
@@ -129,9 +130,16 @@ def render_ankibiotic_deck_browser(self: DeckBrowser, reuse: bool = False) -> No
     avatar_html = get_user_avatar_html(cfg)
 
     # Theme body class & performance lite mode
-    theme = cfg.get('theme', 'coffee_mocha')
+    theme = cfg.get('theme', 'sapphire_platinum')
     lite_class = " ab-lite-mode" if lite_mode else ""
     body_class = f'theme-{theme}{lite_class}'
+    brand_badge_html = get_brand_badge_html(cfg, addon_dir)
+    raw_app_title = html.escape(t.get('app_title', 'AnkiBiotic'))
+    app_title_html = raw_app_title.replace(
+        'AnkiBiotic',
+        '<span class="ab-brand-wordmark"><span class="ab-wordmark-anki">Anki</span><span class="ab-wordmark-biotic">Biotic</span></span>',
+        1,
+    )
 
     # Total due across all types
     total_due = stats.get('due_count', 0) + stats.get('new_count', 0) + stats.get('learn_count', 0)
@@ -626,8 +634,8 @@ def render_ankibiotic_deck_browser(self: DeckBrowser, reuse: bool = False) -> No
             {css_content}
         </style>
     </head>
-    <body class="{body_class} lang-{lang}" data-theme="{theme}">
-        <div class="ankibiotic-app {body_class} lang-{lang}" id="ankibiotic-app" data-theme="{theme}">
+    <body class="{body_class} lang-{lang} dir-{t['dir']}" dir="{t['dir']}" data-theme="{theme}">
+        <div class="ankibiotic-app {body_class} lang-{lang} dir-{t['dir']}" dir="{t['dir']}" id="ankibiotic-app" data-theme="{theme}">
 
             <!-- SIDEBAR -->
             <aside class="ankibiotic-sidebar">
@@ -676,7 +684,7 @@ def render_ankibiotic_deck_browser(self: DeckBrowser, reuse: bool = False) -> No
                         <span class="deck-search-icon">
                             <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
                         </span>
-                        <input type="text" id="ankibiotic-deck-search" class="deck-search-input" placeholder="{t.get('deck_search_placeholder', '🔍 بحث في الرزم... (/ )')}" autocomplete="off" spellcheck="false" oninput="AnkiBiotic.filterDecks(this.value)">
+                        <input type="text" id="ankibiotic-deck-search" class="deck-search-input" placeholder="{t.get('deck_search_placeholder', 'Search decks... ( / )')}" autocomplete="off" spellcheck="false" oninput="AnkiBiotic.filterDecks(this.value)">
                         <button type="button" id="deck-search-clear" class="deck-search-clear" style="display:none;" onclick="AnkiBiotic.clearDeckSearch()" title="{t.get('clear', 'Clear')}">✕</button>
                     </div>
                     <div id="deck-search-no-results" class="deck-search-empty" style="display:none;">{t.get('deck_search_no_results', 'لا توجد رزم مطابقة')}</div>
@@ -710,8 +718,8 @@ def render_ankibiotic_deck_browser(self: DeckBrowser, reuse: bool = False) -> No
                 <header class="dashboard-header">
                     <div class="dashboard-title-group">
                         <h1>
-                            <span>{t['app_title']}</span>
-                            <span class="coffee-badge">☕</span>
+                            {brand_badge_html}
+                            <span>{app_title_html}</span>
                         </h1>
                         <p class="dashboard-subtitle">{t['app_subtitle']}</p>
                     </div>
@@ -791,6 +799,8 @@ def render_ankibiotic_deck_browser(self: DeckBrowser, reuse: bool = False) -> No
                 </div>
 
             </main>
+
+            <button type="button" id="ab-scroll-top-btn" class="ab-scroll-top-btn" onclick="AnkiBiotic.scrollDashboardTop()" style="display:none;" aria-label="Top">↑</button>
 
         </div>
 

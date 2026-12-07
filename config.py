@@ -12,7 +12,7 @@ from typing import Any, Dict
 LIGHT_THEMES = {
     # ── الأنماط الطبية والسريرية ──
     "surgical_blue": "🏥 أزرق جراحي (Surgical Blue)",
-    "stethoscope_teal": "🩺 تركواز سريري (Clinical Teal)",
+    "stethoscope_teal": "⚕️ تركواز سريري (Clinical Teal)",
     "scrub_green": "🥼 أخضر السكرابز (Medical Scrubs)",
     "nordic_slate": "📋 ملف المريض (Clinical Slate)",
     # ── الأنماط الدافئة والمريحة للقراءة ──
@@ -28,14 +28,16 @@ LIGHT_THEMES = {
     "mint_meadow": "🌿 نعناع هادئ (Fresh Mint)",
     "matcha_tea": "🍵 ماتشا يابانية (Matcha Serenity)",
     "rose_petal": "🌸 بتلات الورد (Soft Rose)",
-    "lavender_mist": "🪻 رذاذ اللافندر (Lavender Mist)",
+    "lavender_mist": "💜 رذاذ اللافندر (Lavender Mist)",
     "lilac_blossom": "🌺 زهر الليلك (Lilac Blossom)",
 }
 
 # Night / Dark Mode Themes (🌙 الوضع الليلي - هادئة ومانعة لإجهاد العين)
 DARK_THEMES = {
+    # ── الهوية الرسمية الجديدة لـ AnkiBiotic ──
+    "sapphire_platinum": "💎 ياقوت وبلاتينيوم (Sapphire Platinum)",
     # ── الأنماط الطبية والمخبرية الليلية ──
-    "ecg_pulse": "🫀 نبضات القلب (ECG Monitor)",
+    "ecg_pulse": "💓 نبضات القلب (ECG Monitor)",
     "cyber_emerald": "⚡ زمردي مخبري (Clinical Emerald)",
     "ocean_deep": "🌊 أعماق المحيط (Deep Ocean)",
     # ── الأنماط الدافئة والقهوة ──
@@ -144,6 +146,11 @@ THEME_PALETTES: Dict[str, Dict[str, str]] = {
     },
 
     # ── Night Modes (🌙 الوضع الليلي) ──
+    "sapphire_platinum": {
+        "bg": "#050b1a", "card_bg": "#0b1324", "card_inset": "#131b2e",
+        "border": "#253656", "fg": "#f5efe6", "fg_muted": "#98a7bc",
+        "accent": "#3b6fd4", "accent_hover": "#6094f5", "gold": "#dce6f5"
+    },
     "ecg_pulse": {
         "bg": "#060b0e", "card_bg": "#0c151c", "card_inset": "#131f29",
         "border": "#1d3242", "fg": "#e6f4f8", "fg_muted": "#6b94a8",
@@ -233,7 +240,7 @@ THEME_PALETTES: Dict[str, Dict[str, str]] = {
 
 # Avatar categories and presets for profile personalization
 AVATAR_CATEGORIES: Dict[str, str] = {
-    "all": "🌟 الكل (28)",
+    "all": "🌟 الكل (29)",
     "academic": "🎓 أكاديمي وبحثي",
     "medical": "🩺 طبي وصحي",
     "tech": "💻 تقني وهندسي",
@@ -244,6 +251,20 @@ def get_avatar_categories() -> Dict[str, str]:
     return dict(AVATAR_CATEGORIES)
 
 AVATAR_PRESETS: Dict[str, Dict[str, str]] = {
+    "ankibiotic_brand": {
+        "title": "💎 كبسولة AnkiBiotic الرسمية",
+        "category": "medical",
+        "svg": """<svg viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <circle cx="50" cy="50" r="46" stroke="var(--ab-gold)" stroke-width="2.5" fill="var(--ab-bg)"/>
+            <g transform="rotate(45 50 50)">
+                <path d="M 34,51.5 L 66,51.5 L 66,65 A 16,16 0 0 1 34,65 Z" fill="var(--ab-card-inset)" stroke="var(--ab-border)" stroke-width="1.4"/>
+                <path d="M 34,35 A 16,16 0 0 1 66,35 L 66,48.5 L 34,48.5 Z" fill="var(--ab-accent)" stroke="var(--ab-accent)" stroke-width="1.4"/>
+                <rect x="36.2" y="21.2" width="27.6" height="57.6" rx="13.8" ry="13.8" stroke="var(--ab-gold)" stroke-width="1.1" opacity="0.75"/>
+                <path d="M 34,46.8 L 39,46.8 M 61,46.8 L 66,46.8 M 34,53.2 L 39,53.2 M 61,53.2 L 66,53.2" stroke="var(--ab-gold)" stroke-width="1.2" stroke-linecap="round" opacity="0.88"/>
+                <path d="M 32,50 L 39.5,50 L 41.8,47.2 L 43.8,50 L 45.8,50 L 47.6,55 L 50,39.5 L 52.6,58.5 L 55,46.5 L 57,50 L 59.2,48.4 L 61.2,50 L 68,50" stroke="var(--ab-gold)" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+            </g>
+        </svg>"""
+    },
     "default": {
         "title": "☕ موكا أنكي (افتراضي)",
         "category": "academic",
@@ -580,7 +601,51 @@ AVATAR_PRESETS: Dict[str, Dict[str, str]] = {
 
 def get_theme_palette(theme_id: str) -> Dict[str, str]:
     """Returns color dictionary for the given theme."""
-    return THEME_PALETTES.get(theme_id, THEME_PALETTES["coffee_mocha"])
+    return THEME_PALETTES.get(theme_id, THEME_PALETTES["sapphire_platinum"])
+
+
+_BRAND_ICON_B64_CACHE = None
+
+def get_brand_icon_data_uri(addon_dir: str = None) -> str:
+    """Loads cached data URI for web/ankibiotic_icon.png."""
+    global _BRAND_ICON_B64_CACHE
+    if _BRAND_ICON_B64_CACHE is None:
+        import base64
+        root = addon_dir or get_addon_root()
+        icon_path = os.path.join(root, "web", "ankibiotic_icon.png")
+        if os.path.exists(icon_path):
+            try:
+                with open(icon_path, "rb") as f:
+                    b64 = base64.b64encode(f.read()).decode("utf-8")
+                _BRAND_ICON_B64_CACHE = f"data:image/png;base64,{b64}"
+            except Exception:
+                _BRAND_ICON_B64_CACHE = ""
+        else:
+            _BRAND_ICON_B64_CACHE = ""
+    return _BRAND_ICON_B64_CACHE
+
+
+def get_brand_badge_html(cfg: Dict[str, Any], addon_dir: str = None) -> str:
+    """Returns HTML for the dashboard header brand badge according to user's logo_style preference."""
+    style = (cfg or {}).get("logo_style", "official")
+    if style == "hidden":
+        return ""
+    if style == "adaptive":
+        return (
+            '<span class="ab-brand-badge ab-brand-adaptive" aria-hidden="true">'
+            '<svg class="ab-brand-svg" viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">'
+            '<g transform="rotate(45 50 50)">'
+            '<path d="M 33,51.5 L 67,51.5 L 67,67 A 17,17 0 0 1 33,67 Z" fill="var(--ab-card-inset)" stroke="var(--ab-border)" stroke-width="1.6"/>'
+            '<path d="M 33,33 A 17,17 0 0 1 67,33 L 67,48.5 L 33,48.5 Z" fill="var(--ab-accent)" stroke="var(--ab-accent)" stroke-width="1.6"/>'
+            '<rect x="35.5" y="18.5" width="29" height="63" rx="14.5" ry="14.5" stroke="var(--ab-gold)" stroke-width="1.2" opacity="0.72"/>'
+            '<path d="M 33,46.5 L 38.5,46.5 M 61.5,46.5 L 67,46.5 M 33,53.5 L 38.5,53.5 M 61.5,53.5 L 67,53.5" stroke="var(--ab-gold)" stroke-width="1.4" stroke-linecap="round" opacity="0.9"/>'
+            '<path d="M 31,50 L 39,50 L 41.5,47 L 43.5,50 L 45.5,50 L 47.5,55.5 L 50,38.5 L 52.8,59.5 L 55.2,46.2 L 57.2,50 L 59.5,48.2 L 61.5,50 L 69,50" stroke="var(--ab-gold)" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>'
+            '</g></svg></span>'
+        )
+    data_uri = get_brand_icon_data_uri(addon_dir)
+    if data_uri:
+        return f'<span class="ab-brand-badge ab-brand-official" aria-hidden="true"><img src="{data_uri}" alt="AnkiBiotic" /></span>'
+    return '<span class="coffee-badge">💎</span>'
 
 def get_user_avatar_html(cfg: Dict[str, Any]) -> str:
     """Returns HTML for the user's avatar (custom image, custom emoji, or preset SVG)."""
@@ -671,9 +736,10 @@ def get_font_face_css(font_key: str, addon_pkg: str = "ankibitk") -> str:
 DEFAULTS: Dict[str, Any] = {
     "enabled": True,
     "lite_mode": False,
-    "theme": "coffee_mocha",
+    "theme": "sapphire_platinum",
+    "logo_style": "official",
     "last_light_theme": "latte_cream",
-    "last_dark_theme": "coffee_mocha",
+    "last_dark_theme": "sapphire_platinum",
     "language": "auto",
     "daily_goal_enabled": True,
     "daily_goal_cards": 100,
@@ -967,7 +1033,7 @@ def load_config() -> Dict[str, Any]:
     if not has_saved_profile:
         # First-run smart detection: respect Anki's day/night mode & language
         is_night = detect_anki_night_mode()
-        cfg["theme"] = "coffee_mocha" if is_night else "latte_cream"
+        cfg["theme"] = "sapphire_platinum" if is_night else "latte_cream"
         cfg["language"] = "auto"
 
     # Fallback to independent events.json if config has empty events
@@ -1049,7 +1115,7 @@ def reset_config(keep_user_data: bool = True) -> None:
 
     # Adapt default theme according to current mode
     is_night = detect_anki_night_mode()
-    new_cfg["theme"] = "coffee_mocha" if is_night else "latte_cream"
+    new_cfg["theme"] = "sapphire_platinum" if is_night else "latte_cream"
     new_cfg["language"] = "auto"
 
     if keep_user_data:
@@ -1075,6 +1141,17 @@ def get_day_themes() -> Dict[str, str]:
 def get_night_themes() -> Dict[str, str]:
     """Returns dict of Night/Dark mode themes."""
     return dict(DARK_THEMES)
+
+def get_theme_display_name(theme_id: str, lang: str = "ar") -> str:
+    """Format theme label cleanly for the active UI language."""
+    raw = THEMES.get(theme_id, theme_id)
+    if lang == "ar":
+        return raw
+    if "(" in raw and raw.endswith(")"):
+        emoji_part = raw.split(" ", 1)[0]
+        en_name = raw.rsplit("(", 1)[1][:-1].strip()
+        return f"{emoji_part} {en_name}"
+    return raw
 
 def is_theme_light(theme_id: str) -> bool:
     """Check if the theme is a Day/Light mode theme."""

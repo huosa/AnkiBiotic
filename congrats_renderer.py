@@ -24,7 +24,7 @@ def render_ankibiotic_congrats(self: Overview) -> None:
     cfg = load_config()
     lang = resolve_lang(cfg.get("language", "auto"))
     t = get_t(lang)
-    theme_id = cfg.get("theme", "coffee_mocha")
+    theme_id = cfg.get("theme", "sapphire_platinum")
     pal = get_theme_palette(theme_id)
 
     # Theme colors
@@ -217,23 +217,29 @@ def render_ankibiotic_congrats(self: Overview) -> None:
                 z-index: 99;
             }}
 
-            /* Main Victory Container */
+            /* Main Victory Container (immune to Anki stdHtml wrappers) */
             .congrats-wrapper {{
+                position: fixed;
+                inset: 0;
                 width: 100%;
-                max-width: 680px;
-                max-height: 94vh;
+                height: 100%;
                 padding: 24px;
                 display: flex;
                 flex-direction: column;
                 align-items: center;
+                justify-content: center;
                 gap: 16px;
                 z-index: 10;
                 overflow-y: auto;
+                background: var(--ab-bg);
             }}
 
             /* Hero Card */
             .congrats-card {{
                 width: 100%;
+                max-width: 640px;
+                max-height: 100%;
+                overflow-y: auto;
                 background: var(--ab-card-bg);
                 border: 1px solid var(--ab-border);
                 border-radius: 20px;
@@ -243,13 +249,17 @@ def render_ankibiotic_congrats(self: Overview) -> None:
                 flex-direction: column;
                 align-items: center;
                 text-align: center;
-                animation: popIn 0.5s cubic-bezier(0.16, 1, 0.3, 1);
+                animation: popIn 0.25s cubic-bezier(0.16, 1, 0.3, 1);
                 position: relative;
             }}
 
             @keyframes popIn {{
-                0% {{ opacity: 0; transform: scale(0.92) translateY(16px); }}
+                0% {{ opacity: 0.90; transform: scale(0.97) translateY(8px); }}
                 100% {{ opacity: 1; transform: scale(1) translateY(0); }}
+            }}
+            .ab-lite-mode .congrats-card {{
+                animation: none !important;
+                opacity: 1 !important;
             }}
 
             /* Victory Emblem */
@@ -347,7 +357,8 @@ def render_ankibiotic_congrats(self: Overview) -> None:
                 margin-top: 12px;
                 text-align: right;
             }}
-            html[dir="ltr"] .memory-meter-box {{
+            html[dir="ltr"] .memory-meter-box,
+            .congrats-wrapper.dir-ltr .memory-meter-box {{
                 text-align: left;
             }}
 
@@ -414,7 +425,8 @@ def render_ankibiotic_congrats(self: Overview) -> None:
                 gap: 4px;
                 text-align: right;
             }}
-            html[dir="ltr"] .info-panel {{
+            html[dir="ltr"] .info-panel,
+            .congrats-wrapper.dir-ltr .info-panel {{
                 text-align: left;
             }}
 
@@ -447,6 +459,8 @@ def render_ankibiotic_congrats(self: Overview) -> None:
             .congrats-btn {{
                 flex: 1;
                 height: 38px;
+                padding: 0 12px;
+                white-space: nowrap;
                 border-radius: 10px;
                 display: inline-flex;
                 align-items: center;
@@ -463,6 +477,7 @@ def render_ankibiotic_congrats(self: Overview) -> None:
             .btn-primary {{
                 background: var(--ab-accent);
                 color: #ffffff;
+                text-shadow: 0 1px 2px rgba(0, 0, 0, 0.28);
                 border: 1px solid var(--ab-accent);
                 box-shadow: 0 4px 14px rgba(0, 0, 0, 0.15);
             }}
@@ -509,10 +524,10 @@ def render_ankibiotic_congrats(self: Overview) -> None:
             }}
         </style>
     </head>
-    <body>
+    <body class="theme-{theme_id}{lite_class} lang-{lang} dir-{t['dir']}" dir="{t['dir']}" data-theme="{theme_id}">
         <canvas id="ab-confetti-canvas"></canvas>
 
-        <div class="congrats-wrapper">
+        <div class="congrats-wrapper theme-{theme_id}{lite_class} lang-{lang} dir-{t['dir']}" dir="{t['dir']}">
             <div class="congrats-card">
 
                 <!-- 5️⃣ Micro-Celebration Victory Emblem -->
@@ -550,7 +565,7 @@ def render_ankibiotic_congrats(self: Overview) -> None:
                 <div class="memory-meter-box">
                     <div class="memory-meter-header">
                         <span class="memory-meter-title">🧠 {t['congrats_memory_title']}</span>
-                        <span class="memory-meter-boost">+{consolidation_boost}% {t['congrats_stat_retention']}</span>
+                        <span class="memory-meter-boost">+{consolidation_boost}% {t.get('stat_retention_title', t['congrats_stat_retention'])}</span>
                     </div>
                     <div class="memory-bar-bg">
                         <div class="memory-bar-fill"></div>

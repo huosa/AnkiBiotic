@@ -330,8 +330,9 @@ def calculate_eta(stats: Dict[str, Any], lang: str = "ar") -> Dict[str, Any]:
         rem_str = t.get("eta_mins", "{mins} min").format(mins=rem_min)
 
     finish_dt = datetime.now() + timedelta(seconds=remaining_sec)
-    finish_clock = finish_dt.strftime("%I:%M %p")
-    finish_clock = finish_clock.replace("AM", t.get("am", "AM")).replace("PM", t.get("pm", "PM"))
+    ampm = t.get("am", "AM") if finish_dt.hour < 12 else t.get("pm", "PM")
+    hour_12 = (finish_dt.hour % 12) or 12
+    finish_clock = f"{hour_12:02d}:{finish_dt.minute:02d} {ampm}"
 
     eta_tmpl = t.get("eta_remaining", "متبقي تقريباً {time}")
     rem_label = eta_tmpl.format(time=rem_str)

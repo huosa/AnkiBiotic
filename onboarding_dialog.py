@@ -9,7 +9,7 @@ from typing import Optional
 from aqt.qt import (
     QDialog, QVBoxLayout, QHBoxLayout, QLabel, QLineEdit,
     QPushButton, QComboBox, QSpinBox, QFrame, Qt, QWidget,
-    QScrollArea, QGridLayout, QSizePolicy
+    QScrollArea, QGridLayout, QSizePolicy, QLocale
 )
 from aqt import mw
 
@@ -28,7 +28,7 @@ class AnkiBioticOnboardingDialog(QDialog):
         self.cfg = load_config()
 
         # Initial choices
-        self.selected_theme = self.cfg.get("theme", "coffee_mocha")
+        self.selected_theme = self.cfg.get("theme", "sapphire_platinum")
         self.selected_avatar = self.cfg.get("avatar_type", "custom_emoji")
         self.selected_emoji = self.cfg.get("custom_avatar_emoji", "🩺")
         self._active_av_btn_id = "med_stetho"
@@ -64,22 +64,39 @@ class AnkiBioticOnboardingDialog(QDialog):
         # 1. Hero Welcome Header
         hero_box = QFrame()
         hero_box.setObjectName("heroBox")
-        hero_layout = QVBoxLayout(hero_box)
+        hero_row = QHBoxLayout(hero_box)
+        hero_row.setSpacing(14)
+        hero_row.setContentsMargins(18, 16, 18, 16)
+
+        import os
+        from aqt.qt import QPixmap
+        icon_path = os.path.join(os.path.dirname(__file__), "web", "ankibiotic_icon.png")
+        if os.path.exists(icon_path):
+            lbl_logo = QLabel()
+            lbl_logo.setFixedSize(56, 56)
+            lbl_logo.setAlignment(Qt.AlignmentFlag.AlignCenter)
+            pix = QPixmap(icon_path)
+            if not pix.isNull():
+                lbl_logo.setPixmap(pix.scaled(52, 52, Qt.AspectRatioMode.KeepAspectRatio, Qt.TransformationMode.SmoothTransformation))
+            hero_row.addWidget(lbl_logo, 0, Qt.AlignmentFlag.AlignVCenter)
+
+        hero_layout = QVBoxLayout()
         hero_layout.setSpacing(6)
-        hero_layout.setContentsMargins(18, 16, 18, 16)
+        hero_layout.setContentsMargins(0, 0, 0, 0)
 
         self.lbl_welcome_badge = QLabel()
-        self.lbl_welcome_badge.setStyleSheet("font-size: 11px; font-weight: 800; color: #f4c06b; letter-spacing: 0.5px;")
+        self.lbl_welcome_badge.setStyleSheet("font-size: 11px; font-weight: 800; color: #dce6f5; letter-spacing: 0.5px;")
         hero_layout.addWidget(self.lbl_welcome_badge)
 
         self.lbl_hero_title = QLabel()
-        self.lbl_hero_title.setStyleSheet("font-size: 20px; font-weight: 900; color: #ffffff;")
+        self.lbl_hero_title.setStyleSheet("font-size: 20px; font-weight: 900; color: #f5efe6;")
         hero_layout.addWidget(self.lbl_hero_title)
 
         self.lbl_hero_sub = QLabel()
         self.lbl_hero_sub.setWordWrap(True)
-        self.lbl_hero_sub.setStyleSheet("font-size: 12px; color: #d0c0b0; line-height: 1.4;")
+        self.lbl_hero_sub.setStyleSheet("font-size: 12px; color: #98a7bc; line-height: 1.4;")
         hero_layout.addWidget(self.lbl_hero_sub)
+        hero_row.addLayout(hero_layout, 1)
         layout.addWidget(hero_box)
 
         # 2. Name & Title Section
@@ -407,49 +424,72 @@ class AnkiBioticOnboardingDialog(QDialog):
     def _apply_translations(self):
         self.t = get_t(self.selected_lang)
         t = self.t
-        self.setWindowTitle(t.get("onb_window_title", "✨ Welcome to AnkiBiotic"))
-        self.setLayoutDirection(Qt.LayoutDirection.RightToLeft if t.get("dir") == "rtl" else Qt.LayoutDirection.LeftToRight)
+        is_rtl = (t.get("dir") == "rtl")
+        target_dir = Qt.LayoutDirection.RightToLeft if is_rtl else Qt.LayoutDirection.LeftToRight
+        target_loc = QLocale(QLocale.Language.Arabic, QLocale.Country.Egypt) if is_rtl else QLocale.c()
 
-        self.lbl_welcome_badge.setText(t.get("onb_badge", "🚀 First-Time Setup"))
-        self.lbl_hero_title.setText(t.get("onb_hero_title", "✨ Welcome to AnkiBiotic!"))
-        self.lbl_hero_sub.setText(t.get("onb_hero_sub", ""))
+        def _qb(txt: str) -> str:
+            s = (txt or "").replace("&", "&&")
+            return s if is_rtl else ("\u200e" + s if s else "")
 
-        self.lbl_sec1.setText(t.get("onb_sec1", ""))
-        self.lbl_name.setText(t.get("onb_lbl_name", ""))
-        self.txt_name.setPlaceholderText(t.get("onb_name_placeholder", "Dr.xxxx"))
-        self.lbl_sub.setText(t.get("onb_lbl_sub", ""))
-        self.txt_subtitle.setPlaceholderText(t.get("onb_sub_placeholder", ""))
-        self.lbl_chips_hint.setText(t.get("onb_quick_titles", ""))
+        def _ql(txt: str) -> str:
+            s = txt or ""
+            return s if is_rtl else ("\u200e" + s if s else "")
+
+        self.setWindowTitle(_ql(t.get("onb_window_title", "✨ Welcome to AnkiBiotic")))
+        self.setLayoutDirection(target_dir)
+        self.setLocale(target_loc)
+        if hasattr(self, "spn_custom_goal"):
+            self.spn_custom_goal.setLocale(target_loc)
+            self.spn_custom_goal.setLayoutDirection(target_dir)
+
+        self.lbl_welcome_badge.setText(_ql(t.get("onb_badge", "🚀 First-Time Setup")))
+        self.lbl_hero_title.setText(_ql(t.get("onb_hero_title", "✨ Welcome to AnkiBiotic!")))
+        self.lbl_hero_sub.setText(_ql(t.get("onb_hero_sub", "")))
+
+        self.lbl_sec1.setText(_ql(t.get("onb_sec1", "")))
+        self.lbl_name.setText(_ql(t.get("onb_lbl_name", "")))
+        self.txt_name.setPlaceholderText(_ql(t.get("onb_name_placeholder", "Dr.xxxx")))
+        self.lbl_sub.setText(_ql(t.get("onb_lbl_sub", "")))
+        self.txt_subtitle.setPlaceholderText(_ql(t.get("onb_sub_placeholder", "")))
+        self.lbl_chips_hint.setText(_ql(t.get("onb_quick_titles", "")))
 
         for idx, btn in self.chip_buttons:
-            btn.setText(t.get(f"onb_title_preset_{idx}", ""))
+            btn.setLayoutDirection(target_dir)
+            btn.setText(_qb(t.get(f"onb_title_preset_{idx}", "")))
 
-        self.lbl_sec2.setText(t.get("onb_sec2", ""))
-        self.lbl_av_sub.setText(t.get("onb_sec2_sub", ""))
-        self.prev_badge.setText(t.get("onb_preview_caption", ""))
-        self.lbl_cust_em.setText(t.get("onb_custom_emoji_lbl", ""))
-        self.txt_custom_emoji.setPlaceholderText(t.get("onb_custom_emoji_ph", ""))
+        self.lbl_sec2.setText(_ql(t.get("onb_sec2", "")))
+        self.lbl_av_sub.setText(_ql(t.get("onb_sec2_sub", "")))
+        self.prev_badge.setText(_ql(t.get("onb_preview_caption", "")))
+        self.lbl_cust_em.setText(_ql(t.get("onb_custom_emoji_lbl", "")))
+        self.txt_custom_emoji.setPlaceholderText(_ql(t.get("onb_custom_emoji_ph", "")))
 
         for av_id, emoji_char, key in self.av_meta:
             if av_id in self.av_buttons:
-                self.av_buttons[av_id].setText(f"{emoji_char}  {t.get(key, '')}")
+                self.av_buttons[av_id].setLayoutDirection(target_dir)
+                self.av_buttons[av_id].setText(_qb(f"{emoji_char}  {t.get(key, '')}"))
 
-        self.lbl_sec3.setText(t.get("onb_sec3", ""))
-        self.lbl_goal_sub.setText(t.get("onb_sec3_sub", ""))
+        self.lbl_sec3.setText(_ql(t.get("onb_sec3", "")))
+        self.lbl_goal_sub.setText(_ql(t.get("onb_sec3_sub", "")))
         for val, gkey in self.goal_keys:
             if val in self.goal_buttons:
-                self.goal_buttons[val].setText(t.get(gkey, str(val)))
-        self.lbl_cg.setText(t.get("onb_custom_goal_lbl", ""))
+                self.goal_buttons[val].setLayoutDirection(target_dir)
+                self.goal_buttons[val].setText(_qb(t.get(gkey, str(val))))
+        self.lbl_cg.setText(_ql(t.get("onb_custom_goal_lbl", "")))
 
-        self.lbl_sec4.setText(t.get("onb_sec4", ""))
-        self.btn_mode_dark.setText(t.get("onb_mode_dark", "Dark Mode"))
-        self.btn_mode_light.setText(t.get("onb_mode_light", "Day Mode"))
+        self.lbl_sec4.setText(_ql(t.get("onb_sec4", "")))
+        self.btn_mode_dark.setLayoutDirection(target_dir)
+        self.btn_mode_dark.setText(_qb(t.get("onb_mode_dark", "Dark Mode")))
+        self.btn_mode_light.setLayoutDirection(target_dir)
+        self.btn_mode_light.setText(_qb(t.get("onb_mode_light", "Day Mode")))
 
-        self.lbl_sec5.setText(t.get("onb_lbl_lang", "🌐 Language:"))
-        self.cmb_lang.setItemText(0, t.get("set_lang_auto", "🌐 Auto (Match Anki)"))
+        self.lbl_sec5.setText(_ql(t.get("onb_lbl_lang", "🌐 Language:")))
+        self.cmb_lang.setItemText(0, _ql(t.get("set_lang_auto", "🌐 Auto (Match Anki)")))
 
-        self.btn_skip.setText(t.get("onb_btn_skip", "Skip"))
-        self.btn_finish.setText(t.get("onb_btn_save", "Save & Start"))
+        self.btn_skip.setLayoutDirection(target_dir)
+        self.btn_skip.setText(_qb(t.get("onb_btn_skip", "Skip")))
+        self.btn_finish.setLayoutDirection(target_dir)
+        self.btn_finish.setText(_qb(t.get("onb_btn_save", "Save & Start")))
 
         self._update_live_preview()
 
@@ -566,7 +606,7 @@ class AnkiBioticOnboardingDialog(QDialog):
         if mode == "light":
             self.selected_theme = "surgical_blue"
         else:
-            self.selected_theme = "coffee_mocha"
+            self.selected_theme = "sapphire_platinum"
         self._update_theme_ui()
 
     def _update_theme_ui(self):
@@ -596,11 +636,11 @@ class AnkiBioticOnboardingDialog(QDialog):
         else:
             self.btn_mode_dark.setStyleSheet("""
                 QPushButton {
-                    background: rgba(244, 192, 107, 0.2);
-                    border: 2px solid #f4c06b;
+                    background: rgba(59, 111, 212, 0.24);
+                    border: 2px solid #6094f5;
                     border-radius: 10px;
                     font-weight: 800;
-                    color: #f4c06b;
+                    color: #dce6f5;
                     padding: 12px;
                     font-size: 12px;
                 }
@@ -623,26 +663,26 @@ class AnkiBioticOnboardingDialog(QDialog):
     def _apply_styling(self):
         self.setStyleSheet("""
             QDialog {
-                background-color: #1a120e;
-                color: #faecd0;
+                background-color: #050b1a;
+                color: #f5efe6;
             }
             QFrame#heroBox {
-                background: qlineargradient(x1:0, y1:0, x2:1, y2:1, stop:0 #2a1c14, stop:1 #3a261c);
-                border: 1px solid rgba(244, 192, 107, 0.3);
+                background: qlineargradient(x1:0, y1:0, x2:1, y2:1, stop:0 #0b162e, stop:1 #13254d);
+                border: 1px solid rgba(220, 230, 245, 0.28);
                 border-radius: 12px;
             }
             QFrame#sectionCard {
-                background-color: #241a13;
-                border: 1px solid #3d2b1f;
+                background-color: #0b1324;
+                border: 1px solid #253656;
                 border-radius: 10px;
             }
             QLineEdit, QSpinBox, QComboBox {
-                background-color: #2d2118;
-                border: 1px solid #4a3729;
-                color: #faecd0;
+                background-color: #131b2e;
+                border: 1px solid #253656;
+                color: #f5efe6;
             }
             QLineEdit:focus, QSpinBox:focus, QComboBox:focus {
-                border-color: #f4c06b;
+                border-color: #6094f5;
             }
         """)
 

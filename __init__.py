@@ -392,7 +392,7 @@ def build_global_theme_css(theme_id: str) -> str:
         }}
 
         /* 2. Top Toolbar Styling */
-        #header, #header-inner, .toptoolbar, header {{
+        #header, #header-inner, .toptoolbar, header:not(.dashboard-header) {{
             background: {bg} !important;
             background-color: {bg} !important;
             border-color: {border} !important;
@@ -503,12 +503,12 @@ def on_anki_theme_did_change() -> None:
             is_night = mw.pm.night_mode()
 
         cfg = load_config()
-        current_theme = cfg.get("theme", "coffee_mocha")
+        current_theme = cfg.get("theme", "sapphire_platinum")
         current_is_light = is_theme_light(current_theme)
 
         # If Anki became dark, but current AnkiBiotic theme is light
         if is_night and current_is_light:
-            last_dark = cfg.get("last_dark_theme", "coffee_mocha")
+            last_dark = cfg.get("last_dark_theme", "sapphire_platinum")
             apply_theme_quick(last_dark, persist=True)
             if mw and hasattr(mw, "deckBrowser") and mw.deckBrowser:
                 mw.deckBrowser.refresh()
@@ -557,10 +557,18 @@ def apply_theme_quick(theme_id: str, persist: bool = True) -> None:
             js = f"""
             (function() {{
                 var tc = 'theme-{theme_id}';
-                var app = document.getElementById('ankibiotic-app') || document.querySelector('.ankibiotic-app');
-                if (app) {{ app.className = 'ankibiotic-app ' + tc; app.setAttribute('data-theme', '{theme_id}'); }}
-                if (document.body) {{ document.body.className = tc; document.body.setAttribute('data-theme', '{theme_id}'); }}
-                if (document.documentElement) {{ document.documentElement.className = tc; document.documentElement.setAttribute('data-theme', '{theme_id}'); }}
+                function swapThemeClass(el) {{
+                    if (!el) return;
+                    var classes = (el.className || '').split(/\\s+/).filter(function(c) {{
+                        return c && c.indexOf('theme-') !== 0;
+                    }});
+                    classes.push(tc);
+                    el.className = classes.join(' ');
+                    el.setAttribute('data-theme', '{theme_id}');
+                }}
+                swapThemeClass(document.getElementById('ankibiotic-app') || document.querySelector('.ankibiotic-app'));
+                swapThemeClass(document.body);
+                swapThemeClass(document.documentElement);
             }})();
             """
             mw.deckBrowser.web.eval(js)
@@ -622,7 +630,7 @@ def on_webview_will_set_content(web_content: Any, context: Any) -> None:
         if not cfg.get("enabled", True):
             return
 
-        theme_id = cfg.get("theme", "coffee_mocha")
+        theme_id = cfg.get("theme", "sapphire_platinum")
         css = build_global_theme_css(theme_id)
         theme_tag = f'<style id="ankibiotic-global-page-theme">{css}</style>'
         web_content.head += theme_tag
@@ -632,32 +640,34 @@ def on_webview_will_set_content(web_content: Any, context: Any) -> None:
 def setup_menu():
     """Add dedicated AnkiBiotic top menu bar entry and Tools item."""
     from aqt.qt import QMenu
-    from .config import get_day_themes, get_night_themes
-    from .i18n import get_t
+    from .config import get_day_themes, get_night_themes, get_theme_display_name
+    from .i18n import get_t, resolve_lang
 
-    t = get_t(load_config().get("language", "auto"))
+    raw_lang = load_config().get("language", "auto")
+    resolved_lang = resolve_lang(raw_lang)
+    t = get_t(raw_lang)
 
     # 1. Dedicated Top Menu Bar Menu
     try:
-        menu = QMenu("☕ AnkiBiotic", mw)
+        menu = QMenu("💎 AnkiBiotic", mw)
         
-        act_settings = QAction(t.get("menu_settings", "⚙️ Settings & Dashboard Control..."), mw)
+        act_settings = QAction(t.get("menu_settings", "⚙️ Settings & Dashboard Control...").replace("&", "&&"), mw)
         act_settings.triggered.connect(open_settings_dialog)
         menu.addAction(act_settings)
 
         # Quick themes sub-menu with Day and Night categories
-        theme_menu = QMenu(t.get("menu_quick_theme", "🎨 Quick Theme Switch"), menu)
+        theme_menu = QMenu(t.get("menu_quick_theme", "🎨 Quick Theme Switch").replace("&", "&&"), menu)
 
-        day_menu = QMenu(t.get("menu_day_themes", "☀️ Day Mode"), theme_menu)
-        for tid, name in get_day_themes().items():
-            t_action = QAction(name, day_menu)
+        day_menu = QMenu(t.get("menu_day_themes", "☀️ Day Mode").replace("&", "&&"), theme_menu)
+        for tid in get_day_themes():
+            t_action = QAction(get_theme_display_name(tid, resolved_lang).replace("&", "&&"), day_menu)
             t_action.triggered.connect(lambda checked=False, t=tid: apply_theme_quick(t))
             day_menu.addAction(t_action)
         theme_menu.addMenu(day_menu)
 
-        night_menu = QMenu(t.get("menu_night_themes", "🌙 Night Mode"), theme_menu)
-        for tid, name in get_night_themes().items():
-            t_action = QAction(name, night_menu)
+        night_menu = QMenu(t.get("menu_night_themes", "🌙 Night Mode").replace("&", "&&"), theme_menu)
+        for tid in get_night_themes():
+            t_action = QAction(get_theme_display_name(tid, resolved_lang).replace("&", "&&"), night_menu)
             t_action.triggered.connect(lambda checked=False, t=tid: apply_theme_quick(t))
             night_menu.addAction(t_action)
         theme_menu.addMenu(night_menu)
@@ -758,7 +768,7 @@ def enable_ankibiotic():
 
             # Apply full theme to toolbar and background shortly after init
             from aqt.qt import QTimer
-            theme_id = cfg.get("theme", "coffee_mocha")
+            theme_id = cfg.get("theme", "sapphire_platinum")
             QTimer.singleShot(200, lambda: apply_theme_quick(theme_id))
 
             # First-run onboarding check (shown exclusively on the very first launch)
@@ -800,7 +810,7 @@ def on_state_did_change(new_state: str, old_state: str) -> None:
         hide_anki_bottom_bar()
         try:
             cfg = load_config()
-            target_theme = cfg.get("theme", "coffee_mocha")
+            target_theme = cfg.get("theme", "sapphire_platinum")
             global _LAST_APPLIED_THEME
             if _LAST_APPLIED_THEME != target_theme:
                 apply_theme_quick(target_theme, persist=False)

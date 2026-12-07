@@ -169,6 +169,7 @@
             this.renderHeatmap();
             this.animateStats();
             this.initBadgesState();
+            this.initDashboardScroll();
             this.initKeyboardShortcuts();
 
             // Dynamic fluid resizing on window resize (debounced & safe)
@@ -183,6 +184,27 @@
                 }, 80);
             }
             window.addEventListener('resize', handleResize);
+        },
+
+        initDashboardScroll: function() {
+            var dash = document.querySelector('.ankibiotic-dashboard');
+            var app = document.getElementById('ankibiotic-app');
+            var topBtn = document.getElementById('ab-scroll-top-btn');
+            if (!dash || !topBtn) return;
+            var updateBtn = function() {
+                var scrolled = (dash.scrollTop > 140) || (app && app.scrollTop > 140);
+                topBtn.style.display = scrolled ? 'flex' : 'none';
+            };
+            dash.addEventListener('scroll', updateBtn, { passive: true });
+            if (app) app.addEventListener('scroll', updateBtn, { passive: true });
+            updateBtn();
+        },
+
+        scrollDashboardTop: function() {
+            var dash = document.querySelector('.ankibiotic-dashboard');
+            var app = document.getElementById('ankibiotic-app');
+            if (dash) dash.scrollTo({ top: 0, behavior: 'smooth' });
+            if (app) app.scrollTo({ top: 0, behavior: 'smooth' });
         },
 
         bindEvents: function() {
@@ -1041,11 +1063,18 @@
                     }
                 }
 
-                if (isInput) return;
+                if (isInput || e.altKey) return;
 
                 // Support both physical code and key character (works on Arabic & English layouts)
                 var k = (e.key || '').toLowerCase();
                 var code = e.code || '';
+
+                if ((e.ctrlKey || e.metaKey) && (k === 'p' || code === 'KeyP')) {
+                    e.preventDefault();
+                    cmd('openAnkiBioticSettings');
+                    return;
+                }
+                if (e.ctrlKey || e.metaKey) return;
 
                 if (e.key === '/' || code === 'Slash' || k === 'f' || code === 'KeyF' || k === 'ب') {
                     var searchEl = document.getElementById('ankibiotic-deck-search');
@@ -1072,8 +1101,8 @@
                             cmd('open:' + did);
                         }
                     }
-                } else if (k === ',' || code === 'Comma' || k === 'و' || ((e.ctrlKey || e.metaKey) && (k === 'p' || code === 'KeyP'))) {
-                    // Comma / Ctrl+P opens Settings
+                } else if (k === ',' || code === 'Comma' || k === 'و') {
+                    // Comma opens Settings
                     e.preventDefault();
                     cmd('openAnkiBioticSettings');
                 } else if (k === 'a' || code === 'KeyA' || k === 'ش') {

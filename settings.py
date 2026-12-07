@@ -11,13 +11,13 @@ from aqt.qt import (
     QFormLayout, QMessageBox, Qt, QFrame, QTabWidget, QWidget,
     QCheckBox, QFileDialog, QScrollArea, QGridLayout, QButtonGroup,
     QColor, QStackedWidget, QTableWidget, QTableWidgetItem,
-    QHeaderView, QAbstractItemView
+    QHeaderView, QAbstractItemView, QLocale
 )
 from aqt import mw
 from .config import (
     load_config, save_config, invalidate_cache,
     reset_config, get_available_themes, get_day_themes, get_night_themes,
-    is_theme_light, get_theme_palette, THEME_PALETTES, AVATAR_PRESETS,
+    is_theme_light, get_theme_palette, get_theme_display_name, THEME_PALETTES, AVATAR_PRESETS,
     get_available_fonts, AVATAR_CATEGORIES, get_avatar_categories,
     get_calendar_events, get_event_categories, delete_calendar_event,
     get_calendar_events_settings, resolve_custom_avatar_path, persist_custom_avatar_file
@@ -43,8 +43,10 @@ class AnkiBioticSettingsDialog(QDialog):
         self.setMinimumHeight(640)
         self.resize(880, 700)
         self.setLayoutDirection(Qt.LayoutDirection.RightToLeft if t.get("dir") == "rtl" else Qt.LayoutDirection.LeftToRight)
+        target_loc = QLocale(QLocale.Language.Arabic, QLocale.Country.Egypt) if t.get("dir") == "rtl" else QLocale.c()
+        self.setLocale(target_loc)
 
-        self.selected_theme = self.cfg.get("theme", "coffee_mocha")
+        self.selected_theme = self.cfg.get("theme", "sapphire_platinum")
         self.selected_avatar = self.cfg.get("avatar_type", "default")
         self.custom_avatar_path = self.cfg.get("custom_avatar_path", "")
         self.custom_avatar_emoji = self.cfg.get("custom_avatar_emoji", "☕")
@@ -57,8 +59,32 @@ class AnkiBioticSettingsDialog(QDialog):
         self.avatar_category_buttons = {}
 
         self.setup_ui()
+        self._finalize_qt_labels()
 
         self.apply_dialog_theme(self.selected_theme)
+
+    def _finalize_qt_labels(self):
+        """Escape literal '&' as '&&' for Qt widgets/tabs and sync numeric locale."""
+        is_rtl = (self.t.get("dir") == "rtl")
+        target_dir = Qt.LayoutDirection.RightToLeft if is_rtl else Qt.LayoutDirection.LeftToRight
+        target_loc = QLocale(QLocale.Language.Arabic, QLocale.Country.Egypt) if is_rtl else QLocale.c()
+        if hasattr(self, "tabs"):
+            for i in range(self.tabs.count()):
+                txt = self.tabs.tabText(i)
+                if txt and "&" in txt and "&&" not in txt:
+                    self.tabs.setTabText(i, txt.replace("&", "&&"))
+        for w in self.findChildren((QPushButton, QGroupBox, QCheckBox)):
+            w.setLayoutDirection(target_dir)
+            txt = w.title() if isinstance(w, QGroupBox) else w.text()
+            if txt and "&" in txt and "&&" not in txt:
+                escaped = txt.replace("&", "&&")
+                if isinstance(w, QGroupBox):
+                    w.setTitle(escaped)
+                else:
+                    w.setText(escaped)
+        for spn in self.findChildren((QSpinBox, QDoubleSpinBox)):
+            spn.setLocale(target_loc)
+            spn.setLayoutDirection(target_dir)
 
     def setup_ui(self):
         t = self.t
@@ -221,6 +247,25 @@ class AnkiBioticSettingsDialog(QDialog):
         row_op.addWidget(self.spn_opacity)
         vbox_card.addLayout(row_op)
 
+        row_logo = QHBoxLayout()
+        row_logo.setSpacing(12)
+        lbl_logo_style = QLabel(t.get("set_logo_style_lbl", "Header Brand Logo:"))
+        lbl_logo_style.setStyleSheet("font-size: 12px; font-weight: 600;")
+        self.cmb_logo_style = QComboBox()
+        self.cmb_logo_style.setMinimumHeight(32)
+        self.cmb_logo_style.setMinimumWidth(250)
+        self.cmb_logo_style.addItem(t.get("set_logo_official", "💎 Official Brand (Sapphire & Platinum)"), "official")
+        self.cmb_logo_style.addItem(t.get("set_logo_adaptive", "🎨 Adaptive to Active Theme (SVG)"), "adaptive")
+        self.cmb_logo_style.addItem(t.get("set_logo_hidden", "🚫 Minimal Header (Hide Logo)"), "hidden")
+        cur_logo = self.cfg.get("logo_style", "official")
+        idx_logo = self.cmb_logo_style.findData(cur_logo)
+        if idx_logo >= 0:
+            self.cmb_logo_style.setCurrentIndex(idx_logo)
+        row_logo.addWidget(lbl_logo_style)
+        row_logo.addStretch()
+        row_logo.addWidget(self.cmb_logo_style)
+        vbox_card.addLayout(row_logo)
+
         layout.addWidget(grp_card)
 
         # Select initial mode page matching selected theme
@@ -243,7 +288,8 @@ class AnkiBioticSettingsDialog(QDialog):
 
         row, col = 0, 0
         for theme_id, display_name in themes_dict.items():
-            btn = self.create_theme_card(theme_id, display_name)
+            loc_name = get_theme_display_name(theme_id, self.lang) or display_name
+            btn = self.create_theme_card(theme_id, loc_name)
             grid.addWidget(btn, row, col)
             self.theme_buttons[theme_id] = btn
             col += 1
@@ -266,7 +312,7 @@ class AnkiBioticSettingsDialog(QDialog):
                 target = self.cfg.get("last_light_theme", "latte_cream")
                 self.select_theme(target)
             elif mode == "night" and is_curr_light:
-                target = self.cfg.get("last_dark_theme", "coffee_mocha")
+                target = self.cfg.get("last_dark_theme", "sapphire_platinum")
                 self.select_theme(target)
 
     def _update_mode_buttons_style(self):
@@ -308,7 +354,7 @@ class AnkiBioticSettingsDialog(QDialog):
         self.btn_night_mode.setStyleSheet(style_inactive if is_day_active else style_active)
 
     def create_theme_card(self, theme_id: str, display_name: str) -> QPushButton:
-        t_pal = THEME_PALETTES.get(theme_id, THEME_PALETTES["coffee_mocha"])
+        t_pal = THEME_PALETTES.get(theme_id, THEME_PALETTES["sapphire_platinum"])
         t_bg = t_pal.get("bg", "#1a120e")
         t_card = t_pal.get("card_bg", "#241a13")
         t_inset = t_pal.get("card_inset", "#2e2119")
@@ -435,7 +481,7 @@ class AnkiBioticSettingsDialog(QDialog):
     def _update_theme_cards_state(self):
         text_align = "right" if self.t.get("dir") == "rtl" else "left"
         for tid, btn in self.theme_buttons.items():
-            t_pal = THEME_PALETTES.get(tid, THEME_PALETTES["coffee_mocha"])
+            t_pal = THEME_PALETTES.get(tid, THEME_PALETTES["sapphire_platinum"])
             t_card = t_pal.get("card_bg", "#241a13")
             t_border = t_pal.get("border", "#4a3729")
             t_accent = t_pal.get("accent", "#d4a373")
@@ -839,7 +885,7 @@ class AnkiBioticSettingsDialog(QDialog):
         from aqt.qt import QPixmap
         self.lbl_avatar_preview.setPixmap(QPixmap())
         emoji_map = {
-            "default": "☕", "student": "🎓", "doctor": "🩺", "med_student": "🩺",
+            "ankibiotic_brand": "💎", "default": "☕", "student": "🎓", "doctor": "🩺", "med_student": "🩺",
             "caduceus_student": "⚕️", "researcher": "🔬", "book": "📚", "engineer": "⚙️",
             "coder": "💻", "pharmacist": "💊", "dentist": "🦷", "lawyer": "⚖️",
             "mathematician": "📐", "linguist": "🗣️", "artist": "🎨", "writer": "✒️",
@@ -1826,6 +1872,8 @@ class AnkiBioticSettingsDialog(QDialog):
             self.cfg["last_dark_theme"] = self.selected_theme
         self.cfg["card_radius"] = self.spn_radius.value()
         self.cfg["card_opacity"] = self.spn_opacity.value()
+        if hasattr(self, "cmb_logo_style"):
+            self.cfg["logo_style"] = self.cmb_logo_style.currentData() or "official"
 
         # Goals, Language & Typography
         self.cfg["lite_mode"] = self.chk_lite_mode.isChecked()
